@@ -989,7 +989,7 @@ static void set_default_config(void)
 	rom_load_error = ROM_LOAD_ERROR_NONE;
 	diskbios_loaded = 0;
 	clear_fds_session();
-	__emuflags = NOFLICKER;
+	__emuflags = NOFLICKER | AUTOSRAM;
 	joyflags &= ~(B_A_SWAP | L_R_DISABLE | AUTOFIRE);
 
 	ad_scale = DEFAULT_SCREEN_SCALE;
@@ -1100,7 +1100,8 @@ int bootext() {
 		__emuflags &= ~(SPLINE | SOFTRENDER);
 		if (render == 1) __emuflags |= SPLINE;
 		else if (render == 2) __emuflags |= SOFTRENDER;
-		if (get_ini_long("AutoSRAM", 0, 0, 1)) __emuflags |= AUTOSRAM;
+		if (get_ini_long("AutoSRAM", 1, 0, 1)) __emuflags |= AUTOSRAM;
+		else __emuflags &= ~AUTOSRAM;
 		ad_scale = get_ini_long("Screen_Scale", DEFAULT_SCREEN_SCALE,
 			MIN_SCREEN_SCALE, MAX_SCREEN_SCALE);
 		ad_ypos = get_ini_long("Screen_Offset", DEFAULT_SCREEN_OFFSET,

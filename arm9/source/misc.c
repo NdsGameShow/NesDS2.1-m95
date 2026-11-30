@@ -191,27 +191,32 @@ void leave_save_context() {
 * argument:		none
 * description:		used in emulation.
 ******************************/
+static u8 last_saved_sram[0x2000];
+static int sram_cache_valid = 0;
+
 void load_sram() {
 	FILE *f;
 
-	//if (!(__cartflags&SRAM)) return;		//some games have bad headers.
 	if (!active_interface) return;
 
-	irqDisable(IRQ_VBLANK);
+	sram_cache_valid = 0;
 	enter_save_context();
 
 	romfileext[0] = 's';
 	romfileext[1] = 'a';
 	romfileext[2] = 'v';
 	romfileext[3] = 0;
-	f = fopen(romfilename,"r");
+	f = fopen(romfilename, "rb");
 	if (f) {
-		fread((u8*)CART_SRAM,1,0x2000,f);
+		if (fread((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000) {
+			memcpy(last_saved_sram, (u8 *)CART_SRAM, 0x2000);
+			sram_cache_valid = 1;
+		}
 		fclose(f);
 	}
 	leave_save_context();
-	irqEnable(IRQ_VBLANK);
 }
+
 
 /*****************************
 * name:			save_sram
@@ -222,24 +227,26 @@ void load_sram() {
 void save_sram() {
 	FILE *f;
 
-	//if (!(__cartflags&SRAM)) return;		//some games have bad headers.
 	if (!active_interface) return;
+	if (sram_cache_valid && memcmp(last_saved_sram, (u8 *)CART_SRAM, 0x2000) == 0)
+		return;
 
-	irqDisable(IRQ_VBLANK);
 	enter_save_context();
 
 	romfileext[0] = 's';
 	romfileext[1] = 'a';
 	romfileext[2] = 'v';
 	romfileext[3] = 0;
-	f = fopen(romfilename, "w");
+	f = fopen(romfilename, "wb");
 	if (f) {
-		fwrite((u8 *)CART_SRAM, 1, 0x2000, f);
+		if (fwrite((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000) {
+			memcpy(last_saved_sram, (u8 *)CART_SRAM, 0x2000);
+			sram_cache_valid = 1;
+		}
 		fflush(f);
 		fclose(f);
 	}
 	leave_save_context();
-	irqEnable(IRQ_VBLANK);
 }
 
 #define SAVESTATE_MAGIC "M95_SS01"

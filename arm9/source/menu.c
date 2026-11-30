@@ -715,6 +715,8 @@ void do_menu()
 			memset((void *)(SUB_BG),0,64*24);
 		showconsole();
 		screen_swap = 0;
+		if(__emuflags & AUTOSRAM)
+			save_sram();
 		menu_stat = 1;
 	}
 

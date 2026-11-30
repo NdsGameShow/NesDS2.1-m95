@@ -340,7 +340,6 @@ void play() {
 	}
 
 	if(__emuflags & SOFTRENDER) {
-		__emuflags &= ~AUTOSRAM;
 		__rendercount++;
 		if(SOFT_FRAMESKIP <= 1 ||__rendercount == 1) {
 			if(__emuflags & ALLPIXEL)
