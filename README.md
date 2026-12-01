@@ -47,6 +47,8 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Auto SRAM Enabled by Default & Safe Diff-Cached Writing**: Enabled `Auto SRAM` by default on initial boot (`AutoSRAM=0` in `nesDS.ini` or switching to `Manual` remains supported). Removed VBlank/audio pauses from `save_sram()` and added a `memcmp` diff cache with menu-open flushing, eliminating screen glitches and audio stutters on real DS hardware while ensuring reliable `.sav` saves (also fixed `Pure-Soft` mode inadvertently disabling `Auto SRAM`).
 * **Fixed Pure-Soft & Show All Pixel Color Palette Offset (Issue #59)**: Restored the `+192` (`0xC0`) palette offset in `RP2C02.s`, fixing the 3-color corruption in `Pure-Soft` rendering and `Show All Pixel` (`ALL: YES`) dual-screen mode.
 * **Cleaner Menu Rendering**: Reordered `Menu > File` breadcrumb and save-slot status drawing so header items and slot statuses render together without intermediate flicker.
+* **Clean Save State Load Transition**: Blanks screen brightness (`REG_MASTER_BRIGHT`) and synchronizes one emulation frame during `Load State` so palette and tilemap changes never flash as a mosaic artifact.
+
 
 ---
 
@@ -97,6 +99,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **SRAM（`.sav`）自動保存のデフォルト有効化と安全な差分キャッシュ書き込み**: 初回起動時の `Auto SRAM` をデフォルトで ON に変更しました（メニューでの `Manual` 切り替え、または `nesDS.ini` の `AutoSRAM=0` 指定も引き続き利用可能）。`save_sram()` から VBlank 停止・音声停止を除去し、`memcmp` 差分キャッシュとメニュー表示時の自動保存を導入したことで、DS実機での画面ノイズや音切れを解消しつつ確実に `.sav` を保存できます（`Pure-Soft` 描画時に `Auto SRAM` が解除される不具合も修正）。
 * **`Pure-Soft` および `Show All Pixel` 描画モードの色化け修正（Issue #59）**: `RP2C02.s` のパレットオフセット（`0xC0`）処理を修正し、`Pure-Soft` モードおよび `Show All Pixel`（`ALL: YES`）上下2画面表示モードでフルカラー表示が正常に機能するようになりました。
 * **メニュー描画順序の改善**: `Menu > File` を開く際のパンくずリスト（`Menu > File`）およびセーブスロット状態の描画順序を整理し、表示のちらつきを解消しました。
+* **ステートロード時の画面切り替え改善**: `Load State` 実行時に一時的な輝度遮光と1フレーム同期を行うことで、パレットが大きく異なる場面をロードした際の1フレームのモザイク表示を解消しました。
 
 ---
 
