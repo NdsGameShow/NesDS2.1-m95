@@ -27,10 +27,14 @@ void do_romebd()
 }	
 #endif
 
+#ifndef NESDS_VERSION
+#define NESDS_VERSION "2.1-m95"
+#endif
+
 void showversion()
 {
 	memset((void *)(SUB_BG),0,64*3);
-	consoletext(0,"nesDS v2.1-m95k",0);
+	consoletext(0, "nesDS v" NESDS_VERSION, 0);
 	consoletext(64,"Build: " __DATE__ " " __TIME__,0);
 	consoletext(64*2,"________________________________",0);
 }

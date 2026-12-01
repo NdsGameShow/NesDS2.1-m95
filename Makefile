@@ -16,9 +16,10 @@ GAME_ICON := icon.bmp
 NITRO_FILES :=
 
 # These set the information text in the nds file
-GAME_TITLE	:=	nesDS
-GAME_SUBTITLE1	:=	Version 2.1-m95k
-GAME_SUBTITLE2	:=	Enjoy yourself!
+export NESDS_VERSION	:=	2.1-m95l
+GAME_TITLE		:=	nesDS
+GAME_SUBTITLE1		:=	Version $(NESDS_VERSION)
+GAME_SUBTITLE2		:=	Enjoy yourself!
 
 include $(DEVKITARM)/ds_rules
 
