@@ -68,9 +68,6 @@ void do_gesture(void)
 	}
 
 	if(gesture_type == 0 && touchstate == 2) {
-		memset((void *)(SUB_BG),0,64*24);
-		powerOn(PM_BACKLIGHT_BOTTOM | PM_BACKLIGHT_TOP);
-		consoletext(64 * 4 + 16, "Gesture Motions:", 0);
 		gesture_type = 1;
 		gesture_x = last_x;
 		gesture_y = last_y;
@@ -85,6 +82,9 @@ void do_gesture(void)
 		case 1:
 			check_motion();
 			if(gesture_type != 1) {
+				showconsole();
+				memset((void *)(SUB_BG),0,64*24);
+				consoletext(64 * 4 + 16, "Gesture Motions:", 0);
 				add_combo();
 			}
 			break;
@@ -122,12 +122,6 @@ void do_gesture(void)
 		if(gesture_pos > 0) {
 			int i;
 
-			if(!(__emuflags & SCREENSWAP)) {
-				powerOff(PM_BACKLIGHT_BOTTOM);
-			} else {
-				powerOff(PM_BACKLIGHT_TOP);
-			}
-		
 			do_gesture_type = -1;
 			for(i = 0; i < MAX_SC; i++) {
 				if(!strcmp(gesture_combo, gestures_tbl[i])) {
@@ -140,16 +134,17 @@ void do_gesture(void)
 			gesture = 1;
 			gesture_pos = 0;
 			last_pos = 0;
-			hideconsole();
 			gesture_combo[0] = 0;
-			return;
-		}
-		else if(__emuflags & LIGHTGUN) {
-			if(!(__emuflags & SCREENSWAP)) {
-				powerOff(PM_BACKLIGHT_BOTTOM);
+			if(__emuflags & LIGHTGUN) {
+				char hint[32];
+				memset((void *)(SUB_BG), 0, 64*24);
+				format_lightgun_exit_hint(hint, sizeof(hint));
+				consoletext(64 * 4 + 16, "Gesture Motions:", 0);
+				consoletext(64 * 10 + 8, hint, 0);
 			} else {
-				powerOff(PM_BACKLIGHT_TOP);
+				hideconsole();
 			}
+			return;
 		}
 	}
 

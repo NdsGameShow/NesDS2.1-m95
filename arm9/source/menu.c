@@ -688,6 +688,9 @@ void do_menu()
 {
 	int i;
 
+	if((__emuflags & LIGHTGUN) && (__emuflags & SCREENSWAP))
+		return;
+
 	do_gesture();
 	
 	if(menu_stat == 0 && touchstate != 4) {

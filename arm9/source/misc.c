@@ -400,6 +400,8 @@ void reset_shortcuts(void)
 	shortcuts_tbl[12] = KEY_R | KEY_LEFT;
 	shortcuts_tbl[13] = KEY_R | KEY_DOWN;
 	shortcuts_tbl[14] = KEY_R | KEY_RIGHT;
+	shortcuts_tbl[16] = KEY_L | KEY_R;
+	container_tbl[16] = 1;
 	memset(gestures_tbl, 0, sizeof(gestures_tbl));
 }
 
@@ -519,6 +521,11 @@ void do_quickf(int func)
 	case 16:
 		setLightGun(false);
 		__emuflags &= ~SCREENSWAP;
+		lcdMainOnTop();
+		showconsole();
+		menu_stat = 1;
+		menu_draw = 0;
+		lastbutton = NULL;
 		break;
 	case 17:
 		__emuflags |= FASTFORWARD;
@@ -666,4 +673,33 @@ void debugwrite_c(int val, int addr)
 	char buf[64];
 	sprintf(buf, "addr:%04X, val:%02X\n", addr, val);
 	nocashMessage(buf);
+}
+
+void format_lightgun_exit_hint(char *buf, size_t buf_size)
+{
+	static const char *short_names[12] = {
+		"A", "B", "SEL", "STA", "RIGHT", "LEFT",
+		"UP", "DOWN", "R", "L", "X", "Y"
+	};
+	int mask = shortcuts_tbl[16];
+	char keys[32];
+	int pos = 0;
+	int i;
+
+	keys[0] = '\0';
+	for (i = 0; i < 12; i++) {
+		if (mask & (1 << i)) {
+			int len = strlen(short_names[i]);
+			if (pos > 0 && pos + 1 < (int)sizeof(keys))
+				keys[pos++] = '+';
+			if (pos + len < (int)sizeof(keys)) {
+				memcpy(keys + pos, short_names[i], len);
+				pos += len;
+				keys[pos] = '\0';
+			}
+		}
+	}
+	if (keys[0] == '\0')
+		strcpy(keys, "None");
+	snprintf(buf, buf_size, "Touch: Fire  %s: Exit", keys);
 }

@@ -845,20 +845,33 @@ void menu_extra_action(void)
 		if (lastbutton_type == 2) {
 			switch (lastbutton_cnt) {
 			case 0:
-				setLightGun(true);
-				menu_stat = 0;
-				menu_draw = 0;
-				__emuflags &= ~SCREENSWAP;
-				hideconsole();
+				{
+					char hint[48];
+					setLightGun(true);
+					menu_stat = 0;
+					menu_draw = 0;
+					__emuflags &= ~SCREENSWAP;
+					showconsole();
+					memset((void *)(SUB_BG), 0, 64*24);
+					format_lightgun_exit_hint(hint, sizeof(hint));
+					consoletext(64 * 4 + 16, "Gesture Motions:", 0);
+					consoletext(64 * 10 + 8, hint, 0);
+				}
 				break;
 			case 1:
-				setLightGun(true);
-				menu_stat = 0;
-				menu_draw = 0;
-				__emuflags |= SCREENSWAP;
-				lcdMainOnBottom();
-				powerOn(PM_BACKLIGHT_BOTTOM);
-				powerOff(PM_BACKLIGHT_TOP);
+				{
+					char hint[48];
+					setLightGun(true);
+					menu_stat = 0;
+					menu_draw = 0;
+					__emuflags |= SCREENSWAP;
+					showconsole();
+					memset((void *)(SUB_BG), 0, 64*24);
+					format_lightgun_exit_hint(hint, sizeof(hint));
+					consoletext(64 * 8 + 16, "LightGun Mode", 0);
+					consoletext(64 * 10 + 8, hint, 0);
+					lcdMainOnBottom();
+				}
 				break;
 			case 3:
 				last_menu = &menuextra_fds;

@@ -240,34 +240,45 @@ zapper_R:				;@ 4016/4017
 
 	ldr r1, =IPC_KEYS
 	ldr r2, [r1]
-	ands r2, r2, #KEY_TOUCH
-	orrne r0, r0, #0x10
+	tst r2, #KEY_TOUCH
+	orrne r0, r0, #0x10		;@ Trigger bit (0x10 when pulled)
 
+	;@ 1. 現在の走査線(scanline)が銃口位置(lightY)付近を通過中かチェック
+	ldr_ r1, lightY
+	cmp r1, #240
+	bcs zapper_dark			;@ lightYが画面外なら光未検出
+	ldr_ r2, scanline
+	sub r2, r2, r1			;@ r2 = scanline - lightY
+	cmp r2, #16				;@ 銃口ラインから16スキャンライン以内のみ光センサ反応
+	bcs zapper_dark
+
+	;@ 2. タッチ座標のピクセル輝度をチェック
 	ldr r2, =renderData
-
 	ldr r1, =IPC_TOUCH_X
 	ldrh r1, [r1]
-
+	cmp r1, #256
+	bcs zapper_dark
 	add r2, r2, r1
 
 	ldr_ r1, lightY
-
-	add r2, r2, r1, lsl#8		;@ r2 = renderData
+	add r2, r2, r1, lsl#8		;@ r2 = renderData + lightY*256 + touchX
 	ldrb r2, [r2]
 
 	adr r1, bright
-	sub r2, r2, #0xC0
+	and r2, r2, #0x3f		;@ 0〜63に安全マスク
 	ldrb r2, [r1, r2]
 	ands r2, r2, r2
-	orreq r0, r0, #8
+	bxne lr				;@ 光検出時は bit3=0 のまま返す
 
+zapper_dark:
+	orr r0, r0, #8			;@ 光未検出時は bit3=1 (0x08) をセット
 	bx lr
 @------
 bright:
 	.byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 
 	.byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	.byte 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 
-	.byte 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0 
+	.byte 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0 
+	.byte 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0 
 @---------------------------------------------------------------------------------
 multi_nifi:
 	ldr r1,=nifi_keys		@read the NDS button status

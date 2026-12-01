@@ -507,18 +507,18 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 	bl scanlinestart
 
 	ldr r2,DMAline
-	movs r2, r2, lsr#16
+	movs r2, r2, asr#16		;@ 符号付き算術シフトで現在のDS画面Y座標を取得
+	bmi 1f					;@ 画面上端より外ならスキップ
+	cmp r2, #192
+	bcs 1f					;@ 画面下端より外ならスキップ
 	ldr r1, =IPC_TOUCH_Y
 	ldrh r1, [r1]
-	movmi r1,# 0		;@ Undefined area.
-	cmp r2, #240
-	movcs r1, #239		;@ over....
 	cmp r1, r2
 
 	ldreq_ r0, scanline
 	streq_ r0, lightY
 	bleq soft_render
-
+1:
 	bl scanlinenext
 	ldmfd sp!, {r4-r12}
 
@@ -1257,6 +1257,8 @@ newframe:	;@ Called at NES scanline 0
 
 	mov r0, #0
 	str_ r0, palSyncLine
+	mov r0, #0x200
+	str_ r0, lightY
 
 	ldr_ r0, emuFlags
 	tst r0, #SOFTRENDER

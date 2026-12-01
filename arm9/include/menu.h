@@ -101,6 +101,7 @@ void menu_debug_start(void);
 void menu_debug_action(void);
 
 void setLightGun(bool enable);
+void format_lightgun_exit_hint(char *buf, size_t buf_size);
 void autofire_fresh(void);
 
 void menu_shortcut_start(void);
