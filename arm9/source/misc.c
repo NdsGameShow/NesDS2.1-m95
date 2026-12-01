@@ -339,15 +339,20 @@ void read_savestate(int num) {
 	extern int Sound_pause(void);
 	extern int Sound_resume(void);
 	extern int Sound_reset(void);
+	extern void EMU_Run(void);
 	FILE *f;
 	int i;
 	char magic[SAVESTATE_MAGIC_LEN];
 	u8 *p = (u8*)freemem_start;
+	u16 saved_bright;
 
 	if (!active_interface) return;
 
 	if (num > 9 || num < 0)
 		return;
+
+	saved_bright = REG_MASTER_BRIGHT;
+	REG_MASTER_BRIGHT = (2 << 14) | 16;	// ロード中の半端なフレーム描画を一時的に黒遮光
 
 	(void)Sound_pause();
 	enter_save_context();
@@ -360,7 +365,7 @@ void read_savestate(int num) {
 
 	f = fopen(romfilename,"rb");
 	if (f) {
-		i = fread(p, 1, SAVESTATESIZE, f);
+		i = fread(p, 1, SAVESTATE_MAGIC_LEN ? SAVESTATESIZE : SAVESTATESIZE, f);
 		if (i == SAVESTATESIZE &&
 		    fread(magic, 1, SAVESTATE_MAGIC_LEN, f) == SAVESTATE_MAGIC_LEN &&
 		    memcmp(magic, SAVESTATE_MAGIC, SAVESTATE_MAGIC_LEN) == 0 &&
@@ -368,6 +373,8 @@ void read_savestate(int num) {
 			fclose(f);
 			loadstate((u32)p);
 			recorder_reset();
+			EMU_Run();			// 新しいステートの1フレームを実行してパレット・タイル・OAMを同期
+			swiWaitForVBlank();
 		} else {
 			fclose(f);
 		}
@@ -375,6 +382,7 @@ void read_savestate(int num) {
 	leave_save_context();
 	(void)Sound_reset();
 	(void)Sound_resume();
+	REG_MASTER_BRIGHT = saved_bright;
 }
 
 /*****************************
