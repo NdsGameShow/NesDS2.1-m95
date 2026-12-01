@@ -152,6 +152,7 @@ PaletteTxAll:
 pxall:
 	adr_ r1,paletteMem
 	ldrb r0,[r1,r2]			;@ Load from nes palette
+	and r0,r0,#0x3f			;@ PureSoft用のビット(0xC0)を除去
 	;@ Monochrome test
 	tst r4,#1
 	andne r0,r0,#0x30
@@ -1097,6 +1098,7 @@ palRead:
 	and r0,r0,#0x1f
 	adr_ r1,paletteMem
 	ldrb r0,[r1,r0]
+	and r0,r0,#0x3f			;@ PureSoft用のビット(0xC0)を除去
 	ldrb_ r1,ppuBusLatch
 	and r1,r1,#0xC0
 	orr r0,r0,r1
@@ -1219,8 +1221,9 @@ VRAM_pal:	;@ ($3F00-$3F1F)
 	tst r2,#0x03
 	biceq r2,r2,#0x10		;@ $10,$14,$18,$1C mirror to $00,$04,$08,$0C
 	adr_ r1,paletteMem
-	strb r0,[r1,r2]!		;@ Store in nes palette
-	streqb r0,[r1,#0x10]
+	orr r3,r0,#0xC0			;@ PureSoft用パレットオフセット(+192)
+	strb r3,[r1,r2]!		;@ Store in nes palette
+	streqb r3,[r1,#0x10]
 
 	add r0,r0,r0
 	ldr r1,=MAPPED_RGB
