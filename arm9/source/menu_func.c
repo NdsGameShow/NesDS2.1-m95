@@ -58,9 +58,8 @@ void menu_file_loadrom(void)
 
 extern int check_savestate_status(int num);
 
-static void refresh_slot_display(void)
+static void draw_slot_status(int st)
 {
-	int st = check_savestate_status(slots_num);
 	const char *label = "empty  ";
 	if (st == 1)
 		label = "in used";
@@ -69,6 +68,12 @@ static void refresh_slot_display(void)
 
 	hex8(64*18 + 4 + 10, slots_num);
 	consoletext(64*18 + 4 + 16, label, 0);
+}
+
+static void refresh_slot_display(void)
+{
+	int st = check_savestate_status(slots_num);
+	draw_slot_status(st);
 }
 
 void menu_file_savestate(void)
@@ -108,12 +113,15 @@ void menu_file_slot(void)
 
 void menu_file_start(void)
 {
+	int st = check_savestate_status(slots_num);
+
 	consoletext(64*11 + 4, "Stat:", 0);
 	consoletext(64*11 + 4 + 10, (__emuflags & AUTOSRAM) ? "Auto" : "Manual" , 0);
 
 	consoletext(64*18 + 4, "Slot:", 0);
-	refresh_slot_display();
+	draw_slot_status(st);
 }
+
 
 void menu_game_start(void)
 {

@@ -742,6 +742,7 @@ void do_menu()
 			//consoletext(width * 2 + 66, menu_array[i]->top, 0);
 			//add a button to click
 			add_button(0, menu_array[i]->top, 0, width, 0, strlen(menu_array[i]->top), 1);
+			show_button_group(0);
 
 			for(i = 0; i < 32; i++) {
 				consoletext(64 * 3 + i * 2, "\xa0", 0);
@@ -757,7 +758,6 @@ void do_menu()
 				last_menu->start();
 			}
 
-			show_button_group(0);
 			show_button_group(1);
 
 			menu_draw = 1;
