@@ -16,6 +16,8 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 
 ### 2. Controls & Button Mapping
 * **Fixed Default Button Mapping (`BASwap=0`)**: **A / B** act as standard buttons and **X / Y** act as autofire buttons out of the box. Setting `BASwap=1` in `nesDS.ini` switches to the diagonal layout (**B / A** normal, **Y / X** autofire).
+* **Fixed NES Zapper (Light Gun) Hit Detection & Usability**: Fixed signed scanline offset calculation (`DMAline`) and scanline-window (`$4017`) light detection so target hits register accurately. Assigned **`L + R`** (`sc_lightgunoff`) as the default exit shortcut (returning immediately to `Menu > Game > Extra`), added a dynamic on-screen exit key guide on the unused screen during Zapper play, and suppressed accidental `"Gesture Motions:"` flashes on normal taps.
+
 
 ### 3. Search & Save Path Priority (`nesDS.ini` & `disksys.rom`)
 * **App-Directory First**: `nesDS.ini` is searched and newly created in the **same directory as `nesDS.nds`** first, keeping the SD card root clean.
@@ -42,7 +44,9 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Audio Sync During File I/O**: Cleanly pauses and resumes ARM7 audio during save state, cheat, and `.ini` file operations to prevent crackling or dropouts.
 * **melonDS Compatibility & ROM Browser Fixes**: Added `IRQ_VBLANK` support, optimized directory scanning (`d_type` & macOS dotfile filtering) for **melonDS** ROM browser stability, and updated `clearconsole()` to clear lower screen artifacts.
 * **Save State Slot Status & Compatibility Guard**: Displays whether the selected save state slot (`Slot: xx`) is **`in used`**, **`empty`**, or **`invalid`** in `Menu > FILE`, and embeds a signature (`M95_SS01`) in `.ss0`–`.ss9` files. **Note: Save states (`.ss0`–`.ss9`) are not compatible with earlier versions (`v2.1-m95j` and older, or original NesDS 2.1)**; legacy save files will be shown as `invalid` and safely blocked from loading to prevent screen corruption or hangs. (Standard battery-backed `.sav` files remain 100% compatible.)
-
+* **Auto SRAM Enabled by Default & Safe Diff-Cached Writing**: Enabled `Auto SRAM` by default on initial boot (`AutoSRAM=0` in `nesDS.ini` or switching to `Manual` remains supported). Removed VBlank/audio pauses from `save_sram()` and added a `memcmp` diff cache with menu-open flushing, eliminating screen glitches and audio stutters on real DS hardware while ensuring reliable `.sav` saves (also fixed `Pure-Soft` mode inadvertently disabling `Auto SRAM`).
+* **Fixed Pure-Soft & Show All Pixel Color Palette Offset (Issue #59)**: Restored the `+192` (`0xC0`) palette offset in `RP2C02.s`, fixing the 3-color corruption in `Pure-Soft` rendering and `Show All Pixel` (`ALL: YES`) dual-screen mode.
+* **Cleaner Menu Rendering**: Reordered `Menu > File` breadcrumb and save-slot status drawing so header items and slot statuses render together without intermediate flicker.
 
 ---
 
@@ -64,6 +68,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 
 ### 2. 操作性・ボタン配置の改善
 * **デフォルトのボタン割り当てを修正 (`BASwap=0`)**: 初期状態で **A / B ボタンが通常の単発・長押し入力**、**X / Y ボタンが連射入力** になります。`nesDS.ini` で `BASwap=1` に設定すると、斜め押し配置（B / A が通常、Y / X が連射）に切り替わります。
+* **NES Zapper（光線銃）の当たり判定修正と操作性改善**: スキャンライン座標計算（`DMAline`）および走査線同期の光センサ判定（`$4017`）を修正し、標的のヒット判定を正常化しました。光線銃モード解除（`sc_lightgunoff`）のデフォルトショートカットに **`L + R`** を割り当てて上画面・下画面どちらのプレイ中からも即座に `Menu > Game > Extra` 画面へ戻れるようにしたほか、空き画面側への解除キー案内（`nesDS.ini` 連動）の常時表示および通常タップ時の `"Gesture Motions:"` 一瞬表示の抑制を行いました。
 
 ### 3. 設定ファイル (`nesDS.ini`) と FDS BIOS (`disksys.rom`) の検索・保存優先順位
 * **アプリディレクトリ優先の検索・保存**: `nesDS.ini` を SD カードのルート直下ではなく、**`nesDS.nds` と同じフォルダ** から最優先で読み込み・新規作成します。
@@ -89,7 +94,9 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **ファイルアクセス時の音割れ防止**: ステート・チート・`.ini` の保存／読み込み時に ARM7 音声を一時停止・同期再開することでノイズや音割れを防止しました。
 * **melonDS 対応・ROM ブラウザと下画面表示の改善**: `IRQ_VBLANK` の有効化とディレクトリ走査の最適化（`d_type` 活用および macOS 隠しファイルの除外）により、**melonDS** 上でもファイルリストがハングせず正常に動作するようになりました。あわせて `clearconsole()` のクリア範囲修正により、ROM ロード後の下画面のゴミ表示も解消しています。
 * **ステートスロット使用状況表示と非互換ステート保護**: `Menu > FILE` の `Slot: xx` の横に現在のスロット状態（**`in used`** / **`empty`** / **`invalid`**）を表示し、ステートファイル（`.ss0`〜`.ss9`）に識別シグネチャ（`M95_SS01`）を付与しました。**※以前のバージョン（`v2.1-m95j` 以前やオリジナル版 NesDS 2.1）で作成したステートセーブ（`.ss0`〜`.ss9`）とは互換性がありません。** 旧バージョンのステートファイルは `invalid` と表示され、画面崩れやハングを防ぐためロードがブロックされます（通常のバッテリーバックアップ `.sav` ファイルは引き続き100%互換性があります）。
-
+* **SRAM（`.sav`）自動保存のデフォルト有効化と安全な差分キャッシュ書き込み**: 初回起動時の `Auto SRAM` をデフォルトで ON に変更しました（メニューでの `Manual` 切り替え、または `nesDS.ini` の `AutoSRAM=0` 指定も引き続き利用可能）。`save_sram()` から VBlank 停止・音声停止を除去し、`memcmp` 差分キャッシュとメニュー表示時の自動保存を導入したことで、DS実機での画面ノイズや音切れを解消しつつ確実に `.sav` を保存できます（`Pure-Soft` 描画時に `Auto SRAM` が解除される不具合も修正）。
+* **`Pure-Soft` および `Show All Pixel` 描画モードの色化け修正（Issue #59）**: `RP2C02.s` のパレットオフセット（`0xC0`）処理を修正し、`Pure-Soft` モードおよび `Show All Pixel`（`ALL: YES`）上下2画面表示モードでフルカラー表示が正常に機能するようになりました。
+* **メニュー描画順序の改善**: `Menu > File` を開く際のパンくずリスト（`Menu > File`）およびセーブスロット状態の描画順序を整理し、表示のちらつきを解消しました。
 
 ---
 
