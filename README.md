@@ -1,8 +1,8 @@
 # nesDS (Mapper 95 Support Fork)
 
-A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NAMCOT-3425)** support (*Dragon Buster*, etc.), FDS safety guards, improved configuration/BIOS search paths, enhanced cheat management, and various stability fixes.
+A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NAMCOT-3425)** support (*Dragon Buster*, etc.), **Namco 163 (Mapper 19)** expansion audio & nametable fixes, **iNES Mapper 185 / 89** support, FDS safety guards, improved configuration/BIOS search paths, enhanced cheat management, and various stability fixes.
 
-ナムコ **Mapper 95**（『ドラゴンバスター』等）への新規対応に加え、FDS（ディスクシステム）の安全性向上、設定ファイルやチート機能の使い勝手、操作性・音声周りの不具合を改善した `nesDS` のカスタムビルドです。
+ナムコ **Mapper 95**（『ドラゴンバスター』等）および **Mapper 185 / 89** への新規対応、**Namco 163（Mapper 19）拡張音源・描画修正** に加え、FDS（ディスクシステム）の安全性向上、設定ファイルやチート機能の使い勝手、操作性・音声周りの不具合を改善した `nesDS` のカスタムビルドです。
 
 ---
 
@@ -13,13 +13,15 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Clean Rendering Defaults**: Optimized default rendering settings on first boot so split-screen map views and scrolling render accurately without glitches.
 * **Split-Screen & Scaling Artifact Fix**: Eliminated the 1-line raster split glitch and Sprite 0 marker artifact in *Dragon Buster* across all display modes, including scaled modes like **Pocket NES Full**.
 
+### 2. Additional Mappers & Expansion Audio
+* **Namco 163 (Mapper 19) Expansion Audio & Nametable Fix**: Added fixed-point 8-channel Namco 163 wavetable audio on ARM7 (`s_n163.c`) and fixed CHR-ROM nametable mapping (`$C000-$DFFF`), restoring full BGM and graphics in *PAC-MAN Championship Edition*, *Digital Devil Story: Megami Tensei II*, *Erika to Satoru no Yume Bouken*, etc.
+* **iNES Mapper 185 & Mapper 89**: Added support for copy-protected CNROM titles (*Mighty Bomb Jack (J)*, *Ninja JaJaMaru-kun (J)*, *Ikki (J)*, *Portopia Renzoku Satsujin Jiken (J)*, *Raid on Bungeling Bay (J)*) and Sunsoft-2 (*Tenka no Goikenban: Mito Koumon (J)*).
 
-### 2. Controls & Button Mapping
+### 3. Controls & Button Mapping
 * **Fixed Default Button Mapping (`BASwap=0`)**: **A / B** act as standard buttons and **X / Y** act as autofire buttons out of the box. Setting `BASwap=1` in `nesDS.ini` switches to the diagonal layout (**B / A** normal, **Y / X** autofire).
 * **Fixed NES Zapper (Light Gun) Hit Detection & Usability**: Fixed signed scanline offset calculation (`DMAline`) and scanline-window (`$4017`) light detection so target hits register accurately. Assigned **`L + R`** (`sc_lightgunoff`) as the default exit shortcut (returning immediately to `Menu > Game > Extra`), added a dynamic on-screen exit key guide on the unused screen during Zapper play, and suppressed accidental `"Gesture Motions:"` flashes on normal taps.
 
-
-### 3. Search & Save Path Priority (`nesDS.ini` & `disksys.rom`)
+### 4. Search & Save Path Priority (`nesDS.ini` & `disksys.rom`)
 * **App-Directory First**: `nesDS.ini` is searched and newly created in the **same directory as `nesDS.nds`** first, keeping the SD card root clean.
 * **`disksys.rom` Search Order**:
   1. ROM directory specified by `StartIn` in `nesDS.ini`
@@ -27,18 +29,17 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
   3. SD card root (`/disksys.rom`)
 * **Empty `StartIn` Directory Fix**: Opening an empty `StartIn` folder (`<..>` only) no longer bounces back to the parent directory.
 
-### 4. FDS (Famicom Disk System) Safety Guards
+### 5. FDS (Famicom Disk System) Safety Guards
 * **BIOS Validation**: Blocks `.fds` loading and shows an error message if `disksys.rom` is missing or not exactly 8,192 bytes.
 * **`Save FDS` Lock on Cartridge Games**: Prevents accidental `.fds` overwrites while running cartridge ROMs.
 
-### 5. Enhanced Cheat System
+### 6. Enhanced Cheat System
 * **Per-Cheat ON/OFF Toggle**: Touching a cheat row's text toggles that cheat between ON (white) and OFF (dark gray). Newly added cheats default to OFF for safety.
 * **Human-Readable Text `.cht` Format**: Saves and loads cheats in a readable text format (`ADDR:VAL:TYPE:STATE`), while retaining backward compatibility with legacy 1024-byte binary `.cht` files.
 * **Bug Fixes**: Fixed index shifting when deleting a cheat from the middle of the list, and ensured active cheats are cleared when switching ROMs.
 * **Custom Cheat Labels (up to 15 chars)**: Assign readable 15-character labels (`[0-9]`, `[a-z]`, space) to cheats via the `V/L` (Value/Label) toggle in the edit screen (`E`). Saved in the extended `ADDR:VAL:TYPE:STATE:LABEL` format while maintaining full backward compatibility with older text and binary `.cht` files.
 
-
-### 6. Display, Transition & Audio Stability
+### 7. Display, Transition & Audio Stability
 * **Clean First-Boot Defaults**: Properly initializes `Blend: None` and `Render Type: SP-Perframe` even without an existing `nesDS.ini`.
 * **Smooth ROM Loading Transition**: Blanks screen brightness during `FILE > Load ROM` to eliminate visual artifacts.
 * **Audio Sync During File I/O**: Cleanly pauses and resumes ARM7 audio during save state, cheat, and `.ini` file operations to prevent crackling or dropouts.
@@ -48,7 +49,6 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Fixed Pure-Soft & Show All Pixel Color Palette Offset (Issue #59)**: Restored the `+192` (`0xC0`) palette offset in `RP2C02.s`, fixing the 3-color corruption in `Pure-Soft` rendering and `Show All Pixel` (`ALL: YES`) dual-screen mode.
 * **Cleaner Menu Rendering**: Reordered `Menu > File` breadcrumb and save-slot status drawing so header items and slot statuses render together without intermediate flicker.
 * **Clean Save State Load Transition**: Blanks screen brightness (`REG_MASTER_BRIGHT`) and synchronizes one emulation frame during `Load State` so palette and tilemap changes never flash as a mosaic artifact.
-
 
 ---
 
@@ -66,13 +66,17 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 ### 1. Mapper 95 対応（『ドラゴンバスター』等）
 * **Mapper 95（NAMCOT-3425 / MMC3 派生）を新規実装**: CHR バンク切り替えおよび CHR アドレス（A15）に連動したネームテーブルミラーリング制御を実装し、『ドラゴンバスター』などの Mapper 95 ソフトが正常に動作します。
 * **描画設定との相性改善**: 初回起動時のデフォルト描画設定を最適化し、ダンジョン地図画面などの分割描画・スクロールが崩れず正常に表示されます。
-* **画面分割境界・スケール表示時のゴミ除去**：『ドラゴンバスター』の画面分割境界に出ていた1ラインの異常表示およびスプライト0判定用マーカーのゴミを解消し、等倍表示だけでなく **Pocket NES Full などのスケール（拡大縮小）表示時** も上下のゴミなく正常に描画されます。
+* **画面分割境界・スケール表示時のゴミ除去**: 『ドラゴンバスター』の画面分割境界に出ていた1ラインの異常表示およびスプライト0判定用マーカーのゴミを解消し、等倍表示だけでなく **Pocket NES Full などのスケール（拡大縮小）表示時** も上下のゴミなく正常に描画されます。
 
-### 2. 操作性・ボタン配置の改善
+### 2. 追加マッパー・拡張音源対応
+* **Namco 163（Mapper 19）拡張音源＆ネームテーブル描画修正**: ARM7 固定小数点方式の Namco 163 波形メモリ音源（最大8ch）を新規実装し、CHR-ROM ネームテーブルマッピング（`$C000-$DFFF`）の不具合を修正しました（『パックマン チャンピオンシップ エディション』『デジタル・デビル物語 女神転生II』『えりかとさとるの夢冒険』等の BGM・描画を改善）。
+* **iNES Mapper 185・Mapper 89 対応**: コピーガード付き CNROM タイトル（『マイティボンジャック (J)』『忍者じゃじゃ丸くん (J)』『いっき (J)』『ポートピア連続殺人事件 (J)』『バンゲリングベイ (J)』）および Sunsoft-2（『天下のご意見番 水戸黄門 (J)』）に対応しました。
+
+### 3. 操作性・ボタン配置の改善
 * **デフォルトのボタン割り当てを修正 (`BASwap=0`)**: 初期状態で **A / B ボタンが通常の単発・長押し入力**、**X / Y ボタンが連射入力** になります。`nesDS.ini` で `BASwap=1` に設定すると、斜め押し配置（B / A が通常、Y / X が連射）に切り替わります。
-* **NES Zapper（光線銃）の当たり判定修正と操作性改善**: スキャンライン座標計算（`DMAline`）および走査線同期の光センサ判定（`$4017`）を修正し、標的のヒット判定を正常化しました。光線銃モード解除（`sc_lightgunoff`）のデフォルトショートカットに **`L + R`** を割り当てて上画面・下画面どちらのプレイ中からも即座に `Menu > Game > Extra` 画面へ戻れるようにしたほか、空き画面側への解除キー案内（`nesDS.ini` 連動）の常時表示および通常タップ時の `"Gesture Motions:"` 一瞬表示の抑制を行いました。
+* **NES Zapper（光線銃）の当たり判定修正と操作性改善**: スキャンライン座標計算（`DMAline`）および走査線同期の光センサ判定（`$4017`）を修正し、標的のヒット判定を正常化しました。光線銃モード解除（`sc_lightgunoff`）のデフォルトショートカットに **`L + R`** を割り当てて上画面・下画面どちらのプレイ中からでも即座に `Menu > Game > Extra` 画面へ戻れるようにしたほか、空き画面側への解除キー案内（`nesDS.ini` 連動）の常時表示および通常タップ時の `"Gesture Motions:"` 一瞬表示の抑制を行いました。
 
-### 3. 設定ファイル (`nesDS.ini`) と FDS BIOS (`disksys.rom`) の検索・保存優先順位
+### 4. 設定ファイル (`nesDS.ini`) と FDS BIOS (`disksys.rom`) の検索・保存優先順位
 * **アプリディレクトリ優先の検索・保存**: `nesDS.ini` を SD カードのルート直下ではなく、**`nesDS.nds` と同じフォルダ** から最優先で読み込み・新規作成します。
 * **`disksys.rom` の検索順序**:
   1. `nesDS.ini` の `StartIn` で指定された ROM フォルダ
@@ -80,17 +84,17 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
   3. ルート直下 (`/disksys.rom`)
 * **空の `StartIn` ディレクトリ維持**: ROM が入っていない空フォルダ（`<..>` のみ）を `StartIn` に指定した場合に親ディレクトリへ戻ってしまう不具合を修正しました。
 
-### 4. FDS（ディスクシステム）の安全性強化
+### 5. FDS（ディスクシステム）の安全性強化
 * **BIOS 未ロード時の起動ブロック**: `disksys.rom` が見つからない、またはサイズが不正（8,192バイト以外）の場合は `.fds` の起動をブロックし、エラーメッセージを表示します。
 * **カートリッジ動作中の誤保存防止**: カートリッジ（`.nes` 等）のプレイ中に `Save FDS` が誤動作してファイルを破損する不具合を防止しました。
 
-### 5. チート機能の強化とバグ修正
+### 6. チート機能の強化とバグ修正
 * **チートコードの個別 ON / OFF 切り替え**: チート一覧画面でコード文字列をタッチすると、個別に ON（白文字）と OFF（ダークグレー文字）を切り替えられます。新規追加時は無効状態（OFF）で追加されます。
 * **テキスト形式の `.cht` 対応**: テキストエディタ等で編集しやすい形式（`ADDR:VAL:TYPE:STATE`）での保存・読み込みに対応しました（従来の1024バイトバイナリ `.cht` の読み込み互換性も維持）。
 * **バグ修正**: リスト途中削除時のインデックスずれ修正、および別 ROM 読み込み時のチート自動クリアに対応しました。
 * **チートコードのカスタムラベル表記（最大15文字）**: 編集画面（`E`）の `V/L`（Value / Label）切り替えから、各チートに最大15文字のラベル（`[0-9]`, `[a-z]`, スペース）を設定できます。拡張形式（`ADDR:VAL:TYPE:STATE:LABEL`）で保存され、従来のテキスト形式およびバイナリ形式の `.cht` ファイルとの後方互換性も維持しています。
 
-### 6. 描画・画面遷移・音声の安定化
+### 7. 描画・画面遷移・音声の安定化
 * **初回起動時の描画設定初期化**: `nesDS.ini` が存在しない初回起動時でも `Blend: None` や `Render Type: SP-Perframe` が正しく適用されます。
 * **ROM 切り替え時の画面遷移改善**: `FILE > Load ROM` 実行時に画面の輝度遮光を行い、切り替え時の残像や乱れを抑えました。
 * **ファイルアクセス時の音割れ防止**: ステート・チート・`.ini` の保存／読み込み時に ARM7 音声を一時停止・同期再開することでノイズや音割れを防止しました。
@@ -109,6 +113,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 2. SD カードの任意のフォルダに配置します（例：TWiLight Menu++ で使用する場合は `/_nds/TWiLightMenu/emulators/nesDS.nds`、単体起動の場合は `/roms/nesDS.nds` など）。
 3. *(FDS を遊ぶ場合)* 正規の 8,192バイトの FDS BIOS を `disksys.rom` にリネームし、`nesDS.nds` と同じフォルダ、`StartIn` フォルダ、または SD カードのルート直下 (`/disksys.rom`) に配置します。
 4. TWiLight Menu++ や各種マジコンのカーネル等から `nesDS.nds` を起動します。
+
 
 ---
 
