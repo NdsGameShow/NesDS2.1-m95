@@ -374,6 +374,8 @@ savelst:
 	.word globals+m6502MemTbl+4*4,16
 	.word globals+m6502StateStart,44
 	.word globals+ppuState,64
+	.word globals+nesChrMap,16
+	.word globals+paletteMem,32
 lstend:
 @c_defs: #define SAVESTATESIZE (0x2800+0x3000+96+64+16+96+16+44+64)
 
@@ -419,6 +421,29 @@ ls0:	ldr r5,[r6],#4
 	ldr_ r2,romBase		@ adjust ptr shit (see savestate above)
 	bl fixromptrs
 @---
+	ldr_ r0,bg0Cnt		@ restore mirroring (nes_nt0 / agb_nt_map) from saved bg0Cnt
+	and r1,r0,#0xc000
+	cmp r1,#0x4000
+	beq ls_mir_v
+	cmp r1,#0x8000
+	beq ls_mir_h
+	cmp r1,#0xc000
+	beq ls_mir_4
+	tst r0,#0x0100
+	bl mirror1_
+	b ls_mir_done
+ls_mir_v:
+	mov r0,#0
+	bl mirror2V_
+	b ls_mir_done
+ls_mir_h:
+	mov r0,#0
+	bl mirror2H_
+	b ls_mir_done
+ls_mir_4:
+	bl mirror4_
+ls_mir_done:
+@---
 	ldr r3,=NES_NTRAM	@ write all nametbl + attrib
 	ldr r4,=NDS_BG
 ls4:	mov r5,#0
@@ -435,10 +460,6 @@ ls3:	mov r1,r3
 	tst r4,#0x1800
 	bne ls4
 @---
-	@ldr r0,nesChrMap		@init BG CHR
-	@bl bg_chr_req
-	@ldr r0,nesChrMap+4
-	@bl bg_chr_req
 	bl updateBGCHR
 	ldrb_ r0,ppuCtrl1
 	bl ctrl1_W
