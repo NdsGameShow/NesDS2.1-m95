@@ -250,7 +250,7 @@ void save_sram() {
 	leave_save_context();
 }
 
-#define SAVESTATE_MAGIC "M95_SS01"
+#define SAVESTATE_MAGIC "M95_SS02"
 #define SAVESTATE_MAGIC_LEN 8
 
 int check_savestate_status(int num) {

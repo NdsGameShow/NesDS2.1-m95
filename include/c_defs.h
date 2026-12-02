@@ -58,7 +58,7 @@ typedef struct {
 	u32 reserved;
 } romheader;	
 
-#define SAVESTATESIZE (0x2800+0x3000+96+64+16+96+16+44+64)
+#define SAVESTATESIZE (0x2800+0x3000+96+64+16+96+16+44+64+16+32)
 
 
 //arm9main.c
