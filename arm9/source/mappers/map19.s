@@ -63,6 +63,9 @@ write0:
 	cmp addy,#0x4800
 	blo empty_W
 	and r1,addy,#0x7800
+	cmp r1,#0x4800
+	beq soundwrite
+
 	cmp r1,#0x5000
 	streqb_ r0,counter+2
 	moveq r0,#0
@@ -195,9 +198,11 @@ map19_E:
 ;@----------------------------------------------------------------------------
 	and r1,addy,#0x7800
 	cmp r1,#0x6000
-	beq map89_
+	beq map19_E000
 	cmp r1,#0x7000
 	beq mapCD_
+	cmp r1,#0x7800
+	beq soundwrite
 	cmp r1,#0x6800
 	bxne lr
 
@@ -206,6 +211,13 @@ map19_E:
 	and r1, r0, #0x80
 	strb_ r1, reg1
 	b mapAB_
+
+map19_E000:
+	stmfd sp!,{r0,addy,lr}
+	bl soundwrite
+	ldmfd sp!,{r0,addy,lr}
+	b map89_
+	
 ;@----------------------------------------------------------------------------
 map210_C:			;@ Enable WRAM.
 ;@----------------------------------------------------------------------------

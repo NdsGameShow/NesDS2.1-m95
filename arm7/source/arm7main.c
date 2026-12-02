@@ -7,6 +7,8 @@
 
 #include "arm7.h"
 
+#include "s_n163.h"
+
 #define MIXFREQ 0x5e00
 #define MIXBUFSIZE 128
 
@@ -218,6 +220,16 @@ void mix(int chan) {
 				*dst++ = output;
 				mixprev[8] = output;
 			}
+		} else if(mapper == 19) {
+			for(i = 0; i < MIXBUFSIZE; i++) {
+				Int32 output = N163SoundRender() << 7;
+				output = ((mixprev[6] + output) / 2);
+				if (output > 32767) output = 32767;
+				else if (output < -32768) output = -32768;
+				*dst++ = output;
+				mixprev[6] = output;
+			}
+			dst += MIXBUFSIZE * 5;
 		}
 
 		dealrawpcm((u8 *)&buffer[chan*(MIXBUFSIZE/2) + MIXBUFSIZE*18]);
@@ -225,6 +237,7 @@ void mix(int chan) {
 	readAPU();
 	APU4015Reg();	//to refresh reg4015.
 }
+
 
 void initsound() { 		
 	int i;
@@ -445,7 +458,8 @@ void nesmain() {
 	APUSoundInstall();
 	FDSSoundInstall();
 	VRC6SoundInstall();
-	
+	N163SoundInstall();
+
 	resetAPU();
 	NESVolume(0);
 	

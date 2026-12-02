@@ -9,6 +9,7 @@
 #include "s_apu.h"
 #include "c_defs.h"
 #include "s_vrc6.h"
+#include "s_n163.h"
 
 #define NES_BASECYCLES (21477270)
 
@@ -301,8 +302,8 @@ static Int32 NESAPUSoundTriangleRender(NESAPU_TRIANGLE *ch)
 #if 0
 		/*
 			(Japanese:sjis memo)
-			—ó‰Î‚È‚Ç‚Ì’á‰¹ŽOŠp”g‚ðƒJƒbƒg‚µ‚½‚¢ê‡—LŒø‰»‚·‚éB
-			Vƒtƒ@ƒ~‚Å‚Í”­º‚ðŠm”FB
+			ï¿½ï¿½Î‚È‚Ç‚Ì’á‰¹ï¿½Oï¿½pï¿½gï¿½ï¿½ï¿½Jï¿½bï¿½gï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
+			ï¿½Vï¿½tï¿½@ï¿½~ï¿½Å‚Í”ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½mï¿½Fï¿½B
 		*/
 		if (ch->wl >= 0x7ff)
 		{
@@ -556,8 +557,8 @@ void APUSoundWrite(Uint address, Uint value)
 						apu.triangle.li.tocount = 1;
 					/*
 						(Japanese:sjis memo)
-						NESSOUND.TXT‚É€‹’‚µ‚½ŽÀ‘•‚¾‚Æ
-						Just Breed/Super Mario Bros. 3‚ÅˆÙí
+						NESSOUND.TXTï¿½Éï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+						Just Breed/Super Mario Bros. 3ï¿½ÅˆÙï¿½
 						no chane->load
 					*/
 					apu.triangle.li.mode = 0;
@@ -689,15 +690,24 @@ void APUSoundWrite(Uint address, Uint value)
 	else if(0x4040 <= address && address < 0x4090) {
 		FDSSoundWriteHandler(address, value);
 	}
-	else if(0x8000 <= address && address < 0xffff) {
+	else if((address & 0xF800) == 0x4800) {
+		N163SoundWrite(address, value);
+	}
+	else if((address & 0xF800) == 0x4800) {
+		N163SoundWrite(address, value);
+	}
+	else if(0x8000 <= address && address <= 0xffff) {
 		if(0x9000 <= address && address <= 0x9002) {
 			VRC6SoundWrite9000(address, value);
 		} else if(0xA000 <= address && address <= 0xA002) {
 			VRC6SoundWriteA000(address, value);
 		} else if(0xB000 <= address && address <= 0xB002) {
 			VRC6SoundWriteB000(address, value);
+		} else if((address & 0xF800) == 0xE000 || (address & 0xF800) == 0xF800) {
+			N163SoundWrite(address, value);
 		}
 	}
+
 }
 
 /*
