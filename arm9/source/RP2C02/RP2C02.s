@@ -13,6 +13,8 @@
 	.global currentBG
 	.global agb_bg_map
 	.global agb_obj_map
+	.global writeBG
+	.global nes_nt0
 
 	.global PPU_init
 	.global PPU_reset
