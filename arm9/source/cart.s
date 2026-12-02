@@ -74,6 +74,7 @@ mappertbl:
 	.word 86,mapper86init
 	.word 87,mapper87init
 	.word 88,mapper88init
+	.word 89,mapper89init
 	.word 90,mapper90init
 	.word 91,mapper91init
 	.word 92,mapper92init
@@ -99,6 +100,7 @@ mappertbl:
 	.word 163,mapper163init
 	.word 180,mapper180init
 	.word 184,mapper184init
+	.word 185,mapper185init
 	.word 189,mapper189init
 	.word 198,mapper198init
 	.word 206,mapper206init
