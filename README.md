@@ -49,6 +49,8 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Fixed Pure-Soft & Show All Pixel Color Palette Offset (Issue #59)**: Restored the `+192` (`0xC0`) palette offset in `RP2C02.s`, fixing the 3-color corruption in `Pure-Soft` rendering and `Show All Pixel` (`ALL: YES`) dual-screen mode.
 * **Cleaner Menu Rendering**: Reordered `Menu > File` breadcrumb and save-slot status drawing so header items and slot statuses render together without intermediate flicker.
 * **Clean Save State Load Transition**: Blanks screen brightness (`REG_MASTER_BRIGHT`) and synchronizes one emulation frame during `Load State` so palette and tilemap changes never flash as a mosaic artifact.
+* **Complete Save State Restoration (`M95_SS02`)**: Included `nesChrMap`, `paletteMem`, and dynamic nametable mirroring sync in `loadstate`, eliminating background tile and mirroring corruption when loading states across different stages (e.g., *Dragon Buster*).
+
 
 ---
 
@@ -104,6 +106,8 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **`Pure-Soft` および `Show All Pixel` 描画モードの色化け修正（Issue #59）**: `RP2C02.s` のパレットオフセット（`0xC0`）処理を修正し、`Pure-Soft` モードおよび `Show All Pixel`（`ALL: YES`）上下2画面表示モードでフルカラー表示が正常に機能するようになりました。
 * **メニュー描画順序の改善**: `Menu > File` を開く際のパンくずリスト（`Menu > File`）およびセーブスロット状態の描画順序を整理し、表示のちらつきを解消しました。
 * **ステートロード時の画面切り替え改善**: `Load State` 実行時に一時的な輝度遮光と1フレーム同期を行うことで、パレットが大きく異なる場面をロードした際の1フレームのモザイク表示を解消しました。
+* **ステートセーブ完全復元修正（`M95_SS02`）**: `savelst` に `nesChrMap` と `paletteMem` を追加し、`loadstate` 実行時に `bg0Cnt` からミラーリング配置を再同期するようにしたことで、異なる面や場面同士でステートロードした際の背景タイル・ミラーリング崩れ（『ドラゴンバスター』等）を解消しました。
+
 
 ---
 
