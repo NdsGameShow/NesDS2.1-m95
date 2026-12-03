@@ -657,6 +657,19 @@ int loadrom() {
 		}
 	}
 
+	/* Force Pure-Soft rendering (top screen) for Final Lap */
+	if (globals.mapperNr == 19 &&
+	    (strstr(romfilename, "Final Lap") != NULL ||
+	     strstr(romfilename, "FINAL LAP") != NULL ||
+	     strstr(romfilename, "FinalLap") != NULL ||
+	     strstr(romfilename, "FINALLAP") != NULL ||
+	     strstr(romfilename, "final lap") != NULL ||
+	     strstr(romfilename, "finallap") != NULL ||
+	     debuginfo[PRGCRC] == 0x6467a5c4U)) {
+		__emuflags = (__emuflags & ~ALLPIXEL) | SOFTRENDER;
+		apply_display_settings();
+	}
+
 	load_sram();
 	//if (autostate) loadstate(..);
 
