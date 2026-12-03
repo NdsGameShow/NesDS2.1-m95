@@ -8,6 +8,7 @@
 #include "arm7.h"
 
 #include "s_n163.h"
+#include "s_s5b.h"
 
 #define MIXFREQ 0x5e00
 #define MIXBUFSIZE 128
@@ -93,10 +94,15 @@ const short logtable[1024] = {
 };
 static inline short soundconvert(short output, int sft)
 {
+	int idx;
 	if(output >= 0) {
-		output = logtable[output << sft];
+		idx = output << sft;
+		if (idx > 1023) idx = 1023;
+		output = logtable[idx];
 	} else {
-		output = -logtable[(-output) << sft];
+		idx = (-output) << sft;
+		if (idx > 1023) idx = 1023;
+		output = -logtable[idx];
 	}
 	return output << 5;
 }
@@ -104,20 +110,20 @@ static inline short soundconvert(short output, int sft)
 void restartsound(int ch) {
 	chan = ch;
 
-	u32 apu_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x14) : SOUND_VOL(0x3F);
-	u32 noi_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x10) : SOUND_VOL(0x2F);
-	u32 pcm_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x28) : SOUND_VOL(0x7F);
+	u32 apu_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x14) : ((IPC_MAPPER == 69) ? SOUND_VOL(0x16) : SOUND_VOL(0x3F));
+	u32 noi_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x10) : ((IPC_MAPPER == 69) ? SOUND_VOL(0x12) : SOUND_VOL(0x2F));
+	u32 pcm_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x28) : ((IPC_MAPPER == 69) ? SOUND_VOL(0x2C) : SOUND_VOL(0x7F));
 	SCHANNEL_CR(0)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(1)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(2)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(3)=SCHANNEL_ENABLE|SOUND_REPEAT |noi_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(4)=SCHANNEL_ENABLE|SOUND_REPEAT |pcm_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(5)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x60)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
-	SCHANNEL_CR(6)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x3F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+	SCHANNEL_CR(6)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(7)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(8)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 
-	SCHANNEL_CR(10)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_8BIT;
+	SCHANNEL_CR(10)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x18)|SOUND_PAN(0x40)|SOUND_FORMAT_8BIT;
 
 	TIMER0_CR = TIMER_ENABLE; 
 	TIMER1_CR = TIMER_CASCADE | TIMER_IRQ_REQ | TIMER_ENABLE;
@@ -227,6 +233,17 @@ void mix(int chan) {
 			N163SyncFromIPC();
 			for(i = 0; i < MIXBUFSIZE; i++) {
 				Int32 output = N163SoundRender() << 8;
+				output = (mixprev[6] * 3 + output) >> 2;
+				if (output > 32767) output = 32767;
+				else if (output < -32768) output = -32768;
+				*dst++ = output;
+				mixprev[6] = output;
+			}
+			dst += MIXBUFSIZE * 5;
+		} else if(mapper == 69) {
+			S5BSyncFromIPC();
+			for(i = 0; i < MIXBUFSIZE; i++) {
+				Int32 output = S5BSoundRender() << 3;
 				output = (mixprev[6] * 3 + output) >> 2;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
@@ -469,6 +486,7 @@ void nesmain() {
 	FDSSoundInstall();
 	VRC6SoundInstall();
 	N163SoundInstall();
+	S5BSoundInstall();
 
 	resetAPU();
 	NESVolume(0);

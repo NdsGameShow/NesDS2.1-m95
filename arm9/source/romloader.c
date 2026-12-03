@@ -676,6 +676,15 @@ int loadrom() {
 		apply_display_settings();
 	}
 
+	/* Force Pure-Soft rendering (top screen) for Gimmick! (Mapper 69) */
+	if (globals.mapperNr == 69 &&
+	    (strstr(romfilename, "Gimmick") != NULL ||
+	     strstr(romfilename, "GIMMICK") != NULL ||
+	     strstr(romfilename, "gimmick") != NULL)) {
+		__emuflags = (__emuflags & ~ALLPIXEL) | SOFTRENDER;
+		apply_display_settings();
+	}
+
 	load_sram();
 	//if (autostate) loadstate(..);
 

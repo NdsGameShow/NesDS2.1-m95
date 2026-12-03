@@ -260,7 +260,13 @@ int maxsaves;
 * argument:		none
 * description:	none
 ******************************/
+static int play_play_fcount = 0;
+static int play_fcount = 0;
 void recorder_reset() {
+	play_play_fcount = 0;
+	debuginfo[VBLS] = 0;
+	play_fcount = 0;
+	debuginfo[VBLS] = 0;
 	int free_size = freemem_end - freemem_start;
 	maxsaves = free_size > 0 ? free_size / SAVESTATESIZE : 0;
 	lastsave=0; //2 pointers to use the memory of savestate as a FIFO.
@@ -270,7 +276,6 @@ void recorder_reset() {
 //run 1 NES frame with FF/REW control
 void play() {
 	static int framecount = 0;
-	static int fcount = 0;
 	int forward = 0;
 	int backward = 0;
 
@@ -301,7 +306,7 @@ void play() {
 		}
 	} else {
 		if (__emuflags & SOFTRENDER) {
-			if (!(forward) && (fcount >= debuginfo[VBLS] && fcount - debuginfo[VBLS] < 10) ) // disable VBlank to speed up emulation.
+			if (!(forward) && (play_fcount >= debuginfo[VBLS] && play_fcount - debuginfo[VBLS] < 10) )
 				swiWaitForVBlank();
 		} else {
 			if(!(forward)) {
@@ -358,9 +363,9 @@ void play() {
 		render_sub();
 	}
 
-	fcount++;
-	if(fcount > 59)
-		fcount = 0;
+	play_fcount++;
+	if(play_fcount > 59)
+		play_fcount = 0;
 
 	__emuflags &= ~(FASTFORWARD | REWIND);
 }
