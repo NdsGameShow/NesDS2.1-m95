@@ -1720,7 +1720,7 @@ bg0:
 	 mov tilecount,#64
 	 tst r0,#0x8000
 	 ldreq_ nesptr,vmemBase
-	 ldrne nesptr,=n163_chr_ram
+	 ldrne nesptr,=exchr_ram
 	 bic r0,r0,#0x8000
 	 add nesptr,nesptr,r0,lsl#10	;@ Bank#*$400
 bg1:
@@ -1748,7 +1748,7 @@ bg0_:
 	 mov tilecount,#64
 	 tst r0,#0x8000
 	 ldreq_ nesptr,vmemBase
-	 ldrne nesptr,=n163_chr_ram
+	 ldrne nesptr,=exchr_ram
 	 bic r0,r0,#0x8000
 	 add nesptr,nesptr,r0,lsl#10	;@ Bank#*$400
 bg1_:

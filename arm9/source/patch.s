@@ -38,5 +38,13 @@ nespatch:
 	cmp r0, r1
 	ldreq r2, =360
 	streq_ r2,cyclesPerScanline
+	bxeq lr
+
+	ldr r1, =0xB034		@Digital Devil Story: Megami Tensei II
+	cmp r0, r1
+	ldreq_ r2,emuFlags
+	biceq r2,r2,#3
+	orreq r2,r2,#3
+	streq_ r2,emuFlags
 
 	bx lr

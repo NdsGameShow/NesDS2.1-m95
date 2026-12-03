@@ -310,6 +310,8 @@ notNES2:
 	movne r0, #256
 
 	str_ r0,mapperNr
+	ldr r1,=ipc_region
+	str r0,[r1,#48]			@ Sync IPC_MAPPER before NES_reset / Sound_reset
 @---
 	DEBUGINFO MAPPER r0
 @---
@@ -376,6 +378,8 @@ savelst:
 	.word globals+ppuState,64
 	.word globals+nesChrMap,16
 	.word globals+paletteMem,32
+	.word exsound_state_ram,256
+	.word exchr_ram,0x8000
 lstend:
 @c_defs: #define SAVESTATESIZE (0x2800+0x3000+96+64+16+96+16+44+64)
 

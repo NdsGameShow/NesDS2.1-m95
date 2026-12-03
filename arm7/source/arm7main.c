@@ -234,6 +234,12 @@ void mix(int chan) {
 				mixprev[6] = output;
 			}
 			dst += MIXBUFSIZE * 5;
+		} else {
+			for(i = 0; i < MIXBUFSIZE; i++) {
+				*dst++ = 0;
+			}
+			mixprev[6] = 0;
+			dst += MIXBUFSIZE * 5;
 		}
 
 		dealrawpcm((u8 *)&buffer[chan*(MIXBUFSIZE/2) + MIXBUFSIZE*18]);

@@ -3,7 +3,8 @@
 ;@----------------------------------------------------------------------------
 	.global mapper19init
 	.global mapper210init
-	.global n163_chr_ram
+	.global exsound_state_ram
+	.global exchr_ram
 
 	.struct mapperData
 counter:	.word 0
@@ -37,18 +38,18 @@ mapper19init:
 
 	stmfd sp!,{r0-r2,lr}
 	mov r0,#0
-	ldr r1,=n163_arm9_ram
-	mov r2,#128/4
+	ldr r1,=exsound_state_ram
+	mov r2,#256/4
 	bl filler
 
 	mov r0,#0
 	ldr r1,=ipc_region
 	add r1,r1,#4608
-	mov r2,#128/4
+	mov r2,#256/4
 	bl filler
 	ldr r0,=ipc_region
 	add r0,r0,#4608
-	mov r1,#128
+	mov r1,#256
 	bl DC_FlushRange
 
 	ldr r2,=NES_NTRAM
@@ -104,7 +105,7 @@ write0:
 map19_w4800:
 	stmfd sp!,{r0-r3,r12,lr}
 	ldrb_ r1,n163_addr
-	ldr r2,=n163_arm9_ram
+	ldr r2,=exsound_state_ram
 	strb r0,[r2,r1]
 	ldr r2,=ipc_region
 	add r2,r2,#4608
@@ -142,7 +143,7 @@ map19_r:
 
 map19_r4800:
 	ldrb_ r1,n163_addr
-	ldr r2,=n163_arm9_ram
+	ldr r2,=exsound_state_ram
 	ldrb r0,[r2,r1]
 	ldrb_ r2,n163_inc
 	tst r2,#0x80
@@ -186,14 +187,14 @@ map19_A:
 1:
 	and r1,addy,#0x7800
 	mov r1, r1, lsr#11		;@ slot 0..7
-	and r0, r0, #0x1F		;@ 32KB CHR-RAM (n163_chr_ram) の 1KB ページ 0..31
+	and r0, r0, #0x1F		;@ 32KB CHR-RAM (exchr_ram) の 1KB ページ 0..31
 
 	orr r2, r0, #0x8000
 	adr_ r3, nesChrMap
 	add r3, r3, r1, lsl#1
 	strh r2, [r3]
 
-	ldr r2,=n163_chr_ram
+	ldr r2,=exchr_ram
 	add r0,r2,r0,lsl#10
 	ldr r2,=vram_map
 	str r0,[r2,r1,lsl#2]
@@ -309,11 +310,13 @@ map19_nt_copy:
 	ldr r5, [r2, r4, lsl#2]
 	mov r6, #0
 nt_copy_loop:
+	stmfd sp!,{r3,r5}
 	mov r1, r3
 	mov r2, r5
 	mov addy, r6
 	ldrb r0, [r1, addy]
 	bl writeBG
+	ldmfd sp!,{r3,r5}
 	add r6, r6, #1
 	cmp r6, #0x400
 	bne nt_copy_loop
@@ -382,9 +385,9 @@ hook_irq:
 ;@----------------------------------------------------------------------------
 .section .bss
 .align 4
-n163_arm9_ram:
-	.skip 128
-n163_chr_ram:
+exsound_state_ram:
+	.skip 256
+exchr_ram:
 	.skip 0x8000
 ;@----------------------------------------------------------------------------
 	.end

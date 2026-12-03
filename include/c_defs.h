@@ -32,6 +32,8 @@
 #define IPC_PCMDATA		(unsigned char *)(IPC+128)	//used for raw pcm.
 #define IPC_APUWRITE ((unsigned int *)(IPC+512))		//apu write start
 #define IPC_AUDIODATA ((unsigned int *)(IPC+4096 + 512))	//audio data...
+#define IPC_EXSOUND ((u8 *)(IPC+4608))				//256-byte shared mirror for expansion audio
+#define IPC_EXSOUND_SIZE 256
 
 //not implemented yet.
 
@@ -58,7 +60,7 @@ typedef struct {
 	u32 reserved;
 } romheader;	
 
-#define SAVESTATESIZE (0x2800+0x3000+96+64+16+96+16+44+64+16+32)
+#define SAVESTATESIZE (0x2800+0x3000+96+64+16+96+16+44+64+16+32+IPC_EXSOUND_SIZE+0x8000)
 
 
 //arm9main.c

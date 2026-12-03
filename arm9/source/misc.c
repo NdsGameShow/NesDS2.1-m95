@@ -35,7 +35,7 @@ void writeAPU(u32 val,u32 addr)
 			(addr < 0x4018 || globals.mapperNr == 20) ||
 			globals.mapperNr == 19)) {
 		u32 msg = (addr << 8) | (val & 0xFF);
-		int retries = 100000;
+		int retries = 256;
 		while (!fifoSendValue32(FIFO_USER_07, msg) && --retries > 0) {
 			swiDelay(10);
 		}
@@ -254,7 +254,7 @@ void save_sram() {
 	leave_save_context();
 }
 
-#define SAVESTATE_MAGIC "M95_SS02"
+#define SAVESTATE_MAGIC "M95_SS03"
 #define SAVESTATE_MAGIC_LEN 8
 
 int check_savestate_status(int num) {
@@ -377,6 +377,11 @@ void read_savestate(int num) {
 		    fgetc(f) == EOF) {
 			fclose(f);
 			loadstate((u32)p);
+			{
+				extern u8 exsound_state_ram[IPC_EXSOUND_SIZE];
+				memcpy(IPC_EXSOUND, exsound_state_ram, IPC_EXSOUND_SIZE);
+				DC_FlushRange(IPC_EXSOUND, IPC_EXSOUND_SIZE);
+			}
 			recorder_reset();
 			EMU_Run();			// 新しいステートの1フレームを実行してパレット・タイル・OAMを同期
 			swiWaitForVBlank();

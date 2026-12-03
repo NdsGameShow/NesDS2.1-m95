@@ -670,6 +670,12 @@ int loadrom() {
 		apply_display_settings();
 	}
 
+	/* Enable alpha-lerp blending automatically for Megami Tensei II (PRGCRC 0xB034) */
+	if (globals.mapperNr == 19 && debuginfo[PRGCRC] == 0xB034U) {
+		__emuflags = (__emuflags & ~3) | 3;
+		apply_display_settings();
+	}
+
 	load_sram();
 	//if (autostate) loadstate(..);
 
