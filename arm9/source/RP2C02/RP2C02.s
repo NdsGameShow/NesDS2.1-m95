@@ -1126,7 +1126,15 @@ VRAM_chr:	;@ 0000-1fff
 	ldr r2, [r2, r1, lsl#2]
 	bic r1, addy, #0xFC00
 	strb r0,[r2,r1]
-					;@ Because some games may switch off/in VRAM(0000-1fff)
+
+	;@ CHR-RAM 書き換え時は agb_bg_map 全スロットを無効化して再デコードさせる
+	ldr r2,=agb_bg_map
+	mvn r1,#0
+	mov addy,#SLOTS*2
+0:
+	str r1,[r2],#4
+	subs addy,addy,#1
+	bne 0b
 	bx lr
 ;@-----------------------------------------------------------------------------
 VRAM_name0:	;@ (2000-23ff)
@@ -1710,7 +1718,10 @@ bg0:
 	 addeq agbptr,agbptr,#0x800
 	 beq bg2
 	 mov tilecount,#64
-	 ldr_ nesptr,vmemBase
+	 tst r0,#0x8000
+	 ldreq_ nesptr,vmemBase
+	 ldrne nesptr,=n163_chr_ram
+	 bic r0,r0,#0x8000
 	 add nesptr,nesptr,r0,lsl#10	;@ Bank#*$400
 bg1:
 	  ldrb r0,[nesptr],#1
@@ -1735,7 +1746,10 @@ bg0_:
 	 addeq agbptr,agbptr,#0x800
 	 beq bg2_
 	 mov tilecount,#64
-	 ldr_ nesptr,vmemBase
+	 tst r0,#0x8000
+	 ldreq_ nesptr,vmemBase
+	 ldrne nesptr,=n163_chr_ram
+	 bic r0,r0,#0x8000
 	 add nesptr,nesptr,r0,lsl#10	;@ Bank#*$400
 bg1_:
 	  ldrb r0,[nesptr],#1

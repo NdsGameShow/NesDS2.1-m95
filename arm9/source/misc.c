@@ -30,11 +30,15 @@ void reg4015interrupt(u32 msg, void *none)
 ******************************/
 void writeAPU(u32 val,u32 addr) 
 {
-	if (IPC_APUW - IPC_APUR < 256 && addr != 0x4011 &&
+	if (addr != 0x4011 &&
 			((addr > 0x8000 && (globals.mapperNr == 24 || globals.mapperNr == 26)) ||
 			(addr < 0x4018 || globals.mapperNr == 20) ||
 			globals.mapperNr == 19)) {
-		fifoSendValue32(FIFO_USER_07,(addr << 8) | val);
+		u32 msg = (addr << 8) | (val & 0xFF);
+		int retries = 100000;
+		while (!fifoSendValue32(FIFO_USER_07, msg) && --retries > 0) {
+			swiDelay(10);
+		}
 		IPC_APUW++;
 	}
 	if (addr == 0x4011) {

@@ -110,7 +110,7 @@ void restartsound(int ch) {
 	SCHANNEL_CR(3)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x2F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(4)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(5)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x60)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
-	SCHANNEL_CR(6)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+	SCHANNEL_CR(6)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x3F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(7)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(8)=SCHANNEL_ENABLE|SOUND_REPEAT |SOUND_VOL(0x7F)|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 
@@ -202,7 +202,7 @@ void mix(int chan) {
 		if(mapper == 24 || mapper == 26 || mapper == 256) {
 			for(i = 0; i < MIXBUFSIZE; i++) {
 				Int32 output = VRC6SoundRender1() << 11;
-				output = ((mixprev[6] + output) / 2);
+				output = (mixprev[6] * 3 + output) >> 2;
 				*dst++ = output;
 				mixprev[6] = output;
 			}
@@ -222,8 +222,8 @@ void mix(int chan) {
 			}
 		} else if(mapper == 19) {
 			for(i = 0; i < MIXBUFSIZE; i++) {
-				Int32 output = N163SoundRender() << 7;
-				output = ((mixprev[6] + output) / 2);
+				Int32 output = N163SoundRender() << 9;
+				output = (mixprev[6] * 3 + output) >> 2;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
 				*dst++ = output;

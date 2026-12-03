@@ -3,11 +3,15 @@
 ;@----------------------------------------------------------------------------
 	.global mapper19init
 	.global mapper210init
+	.global n163_chr_ram
 
 	.struct mapperData
 counter:	.word 0
 reg0:		.byte 0
 reg1:		.byte 0
+n163_addr:	.byte 0
+n163_inc:	.byte 0
+nt_src:		.skip 16
 ;@----------------------------------------------------------------------------
 .section .text,"ax"
 ;@----------------------------------------------------------------------------
@@ -31,19 +35,19 @@ mapper19init:
 	adr r0,hook
 	str_ r0,scanlineHook
 
-	;@ Namco 163 は 4画面独立ネームテーブル配置を使用する
 	stmfd sp!,{r0-r2,lr}
-	ldr r0,=0x1800+0xc000
-	str_ r0,bg0Cnt
-	ldr r1,=agb_nt_map
-	ldr r2,=NDS_BG
-	str r2,[r1],#4
-	add r2,r2,#0x800
-	str r2,[r1],#4
-	add r2,r2,#0x800
-	str r2,[r1],#4
-	add r2,r2,#0x800
-	str r2,[r1]
+	mov r0,#0
+	ldr r1,=n163_arm9_ram
+	mov r2,#128/4
+	bl filler
+
+	ldr r2,=NES_NTRAM
+	adrl_ r1,nt_src
+	str r2,[r1,#0]
+	str r2,[r1,#8]
+	add r2,r2,#0x400
+	str r2,[r1,#4]
+	str r2,[r1,#12]
 	ldmfd sp!,{r0-r2,lr}
 
 	ldr r0,=VRAM_chr		;@ Enable chr write
@@ -64,18 +68,40 @@ write0:
 	blo empty_W
 	and r1,addy,#0x7800
 	cmp r1,#0x4800
-	beq soundwrite
+	beq map19_w4800
 
 	cmp r1,#0x5000
 	streqb_ r0,counter+2
 	moveq r0,#0
+	streqb_ r0,counter
+	streqb_ r0,counter+1
 	beq rp2A03SetIRQPin
 
 	cmp r1,#0x5800
 	bxne lr
 	strb_ r0,counter+3
 	mov r0,#0
+	strb_ r0,counter
+	strb_ r0,counter+1
+	ldr_ r1,counter
+	tst r1,#0x80000000
+	ldrne r2,=0x00D80000		@ 3スキャンライン分(114*3)先行補正
+	addne r1,r1,r2
+	strne_ r1,counter
+	mov r0,#0
 	b rp2A03SetIRQPin
+
+map19_w4800:
+	ldrb_ r1,n163_addr
+	ldr r2,=n163_arm9_ram
+	strb r0,[r2,r1]
+	ldrb_ r2,n163_inc
+	tst r2,#0x80
+	addne r1,r1,#1
+	andne r1,r1,#0x7F
+	strneb_ r1,n163_addr
+	b soundwrite
+
 ;@----------------------------------------------------------------------------
 map19_r:
 	cmp addy,#0x4800
@@ -83,6 +109,9 @@ map19_r:
 	mov r0, #0
 
 	and r1,addy,#0x7800
+
+	cmp r1,#0x4800
+	beq map19_r4800
 
 	cmp r1,#0x5000
 	ldreqb_ r0,counter+2
@@ -93,11 +122,25 @@ map19_r:
 	biceq r0, r0, #0x80
 	bx lr
 
+map19_r4800:
+	ldrb_ r1,n163_addr
+	ldr r2,=n163_arm9_ram
+	ldrb r0,[r2,r1]
+	ldrb_ r2,n163_inc
+	tst r2,#0x80
+	addne r1,r1,#1
+	andne r1,r1,#0x7F
+	strneb_ r1,n163_addr
+	bx lr
+
 ;@----------------------------------------------------------------------------
 map19_8:
 ;@----------------------------------------------------------------------------
 	cmp r0, #0xE0
 	bcc 0f
+	ldr_ r1, vmemMask
+	cmp r1, #0x38000
+	bhi 0f				;@ 256KB CHR-ROM タイトル(女神転生II等)は 0xE0-0xFF も CHR-ROM として扱う
 	ldrb_ r1, reg0
 	ands r1, r1, r1
 	beq 1f
@@ -111,6 +154,9 @@ map19_A:
 ;@----------------------------------------------------------------------------
 	cmp r0, #0xE0
 	bcc 0f
+	ldr_ r1, vmemMask
+	cmp r1, #0x38000
+	bhi 0f				;@ 256KB CHR-ROM タイトル(女神転生II等)は 0xE0-0xFF も CHR-ROM として扱う
 	ldrb_ r1, reg1
 	ands r1, r1, r1
 	beq 1f
@@ -122,8 +168,14 @@ map19_A:
 1:
 	and r1,addy,#0x7800
 	mov r1, r1, lsr#11		;@ slot 0..7
-	and r0, r0, #0x07		;@ 8KB CHR-RAM (CART_VRAM) の 1KB ページ 0..7
-	ldr r2,=CART_VRAM
+	and r0, r0, #0x1F		;@ 32KB CHR-RAM (n163_chr_ram) の 1KB ページ 0..31
+
+	orr r2, r0, #0x8000
+	adr_ r3, nesChrMap
+	add r3, r3, r1, lsl#1
+	strh r2, [r3]
+
+	ldr r2,=n163_chr_ram
 	add r0,r2,r0,lsl#10
 	ldr r2,=vram_map
 	str r0,[r2,r1,lsl#2]
@@ -132,20 +184,7 @@ map19_A:
 ;@----------------------------------------------------------------------------
 map19_C:			;@ $C000/$C800/$D000/$D800: NameTable RAM/ROM mapping
 ;@----------------------------------------------------------------------------
-	stmfd sp!,{r3-r6,addy,lr}
-
-	;@ 4画面独立ネームテーブル構成を維持
-	ldr r2,=0x1800+0xc000
-	str_ r2,bg0Cnt
-	ldr r2,=agb_nt_map
-	ldr r3,=NDS_BG
-	str r3,[r2,#0]
-	add r4,r3,#0x800
-	str r4,[r2,#4]
-	add r4,r3,#0x1000
-	str r4,[r2,#8]
-	add r4,r3,#0x1800
-	str r4,[r2,#12]
+	stmfd sp!,{r3-r8,addy,lr}
 
 	mov r4, addy, lsr#11
 	and r4, r4, #3			;@ r4 = slot (0..3: $2000/$2400/$2800/$2C00)
@@ -154,21 +193,21 @@ map19_C:			;@ $C000/$C800/$D000/$D800: NameTable RAM/ROM mapping
 	bcc map19_nt_chrrom
 
 map19_nt_ciram:
-	;@ r0 >= 0xE0: 内蔵CIRAM (NES_NTRAM + 0x000 or 0x400)
 	and r0, r0, #1
 	ldr r3, =NES_NTRAM
-	add r3, r3, r0, lsl#10		;@ r3 = ソース1KBアドレス
+	add r3, r3, r0, lsl#10
 	b map19_nt_apply
 
 map19_nt_chrrom:
-	;@ r0 < 0xE0: CHR-ROM 1KB ページ r0 をネームテーブルへ割り当て
 	ldr_ r2, vmemMask
 	and r0, r0, r2, lsr#10
 	ldr_ r3, vmemBase
-	add r3, r3, r0, lsl#10		;@ r3 = ソースCHR-ROM 1KBアドレス
+	add r3, r3, r0, lsl#10
 
 map19_nt_apply:
-	;@ nes_nt0[slot] (およびミラー nes_nt0[slot+4]) と vram_map[8+slot] を更新
+	adrl_ r2, nt_src
+	str r3, [r2, r4, lsl#2]
+
 	ldr r2, =nes_nt0
 	str r3, [r2, r4, lsl#2]
 	add r2, r2, #16
@@ -177,9 +216,79 @@ map19_nt_apply:
 	ldr r2, =vram_map+8*4
 	str r3, [r2, r4, lsl#2]
 
-	;@ 割り当てた 1KB ネームテーブル＋属性を NDS_BG + slot*0x800 へ即時反映
-	ldr r5, =NDS_BG
-	add r5, r5, r4, lsl#11		;@ r5 = 書き込み先 NDS_BG スロット
+	;@ 4スロットの割り当て状態から最適な NDS bg0Cnt ミラーリングモードを選択
+	adrl_ r2, nt_src
+	ldr r5, [r2, #0]		;@ slot 0 ($2000)
+	ldr r6, [r2, #4]		;@ slot 1 ($2400)
+	ldr r7, [r2, #8]		;@ slot 2 ($2800)
+	ldr r8, [r2, #12]		;@ slot 3 ($2C00)
+
+	cmp r5, r6
+	cmpeq r7, r8
+	beq map19_check_1scr_or_h
+
+	cmp r5, r7
+	cmpeq r6, r8
+	beq map19_mode_v
+
+	;@ 4画面独立 (512x512)
+	ldr r0, =0x1800+0xc000
+	str_ r0, bg0Cnt
+	ldr r2, =agb_nt_map
+	ldr r1, =NDS_BG
+	str r1, [r2, #0]
+	add r1, r1, #0x800
+	str r1, [r2, #4]
+	add r1, r1, #0x800
+	str r1, [r2, #8]
+	add r1, r1, #0x800
+	str r1, [r2, #12]
+	b map19_nt_copy
+
+map19_check_1scr_or_h:
+	cmp r5, r7
+	beq map19_mode_1scr
+
+	;@ 水平ミラー (256x512: slot 0/1 = top, slot 2/3 = bottom)
+	ldr r0, =0x1800+0x8000
+	str_ r0, bg0Cnt
+	ldr r2, =agb_nt_map
+	ldr r1, =NDS_BG
+	str r1, [r2, #0]
+	str r1, [r2, #4]
+	add r1, r1, #0x800
+	str r1, [r2, #8]
+	str r1, [r2, #12]
+	b map19_nt_copy
+
+map19_mode_v:
+	;@ 垂直ミラー (512x256: slot 0/2 = left, slot 1/3 = right)
+	ldr r0, =0x1800+0x4000
+	str_ r0, bg0Cnt
+	ldr r2, =agb_nt_map
+	ldr r1, =NDS_BG
+	str r1, [r2, #0]
+	str r1, [r2, #8]
+	add r1, r1, #0x800
+	str r1, [r2, #4]
+	str r1, [r2, #12]
+	b map19_nt_copy
+
+map19_mode_1scr:
+	;@ 1画面ミラー (256x256)
+	ldr r0, =0x1800+0x0000
+	str_ r0, bg0Cnt
+	ldr r2, =agb_nt_map
+	ldr r1, =NDS_BG
+	str r1, [r2, #0]
+	str r1, [r2, #4]
+	str r1, [r2, #8]
+	str r1, [r2, #12]
+
+map19_nt_copy:
+	;@ 変更されたスロットに対応する NDS_BG へ 1KB を即時反映
+	ldr r2, =agb_nt_map
+	ldr r5, [r2, r4, lsl#2]
 	mov r6, #0
 nt_copy_loop:
 	mov r1, r3
@@ -191,7 +300,7 @@ nt_copy_loop:
 	cmp r6, #0x400
 	bne nt_copy_loop
 
-	ldmfd sp!,{r3-r6,addy,pc}
+	ldmfd sp!,{r3-r8,addy,pc}
 
 ;@----------------------------------------------------------------------------
 map19_E:
@@ -202,7 +311,7 @@ map19_E:
 	cmp r1,#0x7000
 	beq mapCD_
 	cmp r1,#0x7800
-	beq soundwrite
+	beq map19_F800
 	cmp r1,#0x6800
 	bxne lr
 
@@ -217,7 +326,14 @@ map19_E000:
 	bl soundwrite
 	ldmfd sp!,{r0,addy,lr}
 	b map89_
-	
+
+map19_F800:
+	and r1, r0, #0x7F
+	strb_ r1, n163_addr
+	and r1, r0, #0x80
+	strb_ r1, n163_inc
+	b soundwrite
+
 ;@----------------------------------------------------------------------------
 map210_C:			;@ Enable WRAM.
 ;@----------------------------------------------------------------------------
@@ -233,10 +349,24 @@ hook:				;@ Counter is 15bit, enable is top bit.
 	ldr_ r0,counter
 	tst r0,#0x80000000			@ Enabled
 	bxeq lr
-@	adds r0,r0,#0x71aaab		@ 113.66667
-	adds r0,r0,#0x720000
+	ldr r1,=0x71aaab			@ 113.66667
+	adds r0,r0,r1
+	bcs hook_irq
 	str_ r0,counter
-	bxcc lr
+	bx lr
 
+hook_irq:
+	ldr r0,=0xFFFF0000			@ Saturate 15-bit counter at 0x7FFF with enable bit
+	str_ r0,counter
 	mov r0,#1
 	b rp2A03SetIRQPin
+
+;@----------------------------------------------------------------------------
+.section .bss
+.align 4
+n163_arm9_ram:
+	.skip 128
+n163_chr_ram:
+	.skip 0x8000
+;@----------------------------------------------------------------------------
+	.end
