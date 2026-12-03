@@ -41,6 +41,16 @@ mapper19init:
 	mov r2,#128/4
 	bl filler
 
+	mov r0,#0
+	ldr r1,=ipc_region
+	add r1,r1,#4608
+	mov r2,#128/4
+	bl filler
+	ldr r0,=ipc_region
+	add r0,r0,#4608
+	mov r1,#128
+	bl DC_FlushRange
+
 	ldr r2,=NES_NTRAM
 	adrl_ r1,nt_src
 	str r2,[r1,#0]
@@ -92,15 +102,24 @@ write0:
 	b rp2A03SetIRQPin
 
 map19_w4800:
+	stmfd sp!,{r0-r3,r12,lr}
 	ldrb_ r1,n163_addr
 	ldr r2,=n163_arm9_ram
 	strb r0,[r2,r1]
+	ldr r2,=ipc_region
+	add r2,r2,#4608
+	strb r0,[r2,r1]
+	add r0,r2,r1
+	bic r0,r0,#31
+	mov r1,#32
+	bl DC_FlushRange
+	ldrb_ r1,n163_addr
 	ldrb_ r2,n163_inc
 	tst r2,#0x80
 	addne r1,r1,#1
 	andne r1,r1,#0x7F
 	strneb_ r1,n163_addr
-	b soundwrite
+	ldmfd sp!,{r0-r3,r12,pc}
 
 ;@----------------------------------------------------------------------------
 map19_r:
@@ -119,7 +138,6 @@ map19_r:
 
 	cmp r1,#0x5800
 	ldreqb_ r0,counter+3
-	biceq r0, r0, #0x80
 	bx lr
 
 map19_r4800:
@@ -332,7 +350,7 @@ map19_F800:
 	strb_ r1, n163_addr
 	and r1, r0, #0x80
 	strb_ r1, n163_inc
-	b soundwrite
+	bx lr
 
 ;@----------------------------------------------------------------------------
 map210_C:			;@ Enable WRAM.

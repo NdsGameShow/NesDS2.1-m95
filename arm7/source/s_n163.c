@@ -1,3 +1,5 @@
+#include <nds.h>
+#include "c_defs.h"
 #include "nestypes.h"
 #include "audiosys.h"
 #include "handler.h"
@@ -36,11 +38,32 @@ static void N163UpdateChannels(void)
 		            | ((Uint32)n163s.ram[base + 2] << 8)
 		            | (((Uint32)n163s.ram[base + 4] & 0x03) << 16);
 		Uint16 len = (Uint16)(256 - (n163s.ram[base + 4] & 0xFC));
+
 		n163s.wave_len[i]  = len;
 		n163s.wave_addr[i] = n163s.ram[base + 6];
 		n163s.vol[i]       = n163s.ram[base + 7] & 0x0F;
 
 		n163s.step[i] = (Uint32)((119318ULL * (unsigned long long)freq) / (unsigned long long)denom);
+	}
+}
+
+void N163SyncFromIPC(void)
+{
+	volatile const Uint8 *shared = (volatile const Uint8 *)(IPC + 4608);
+	int idx;
+	int changed = 0;
+
+	for (idx = 0; idx < 0x80; idx++) {
+		Uint8 val = shared[idx];
+		if (n163s.ram[idx] != val) {
+			n163s.ram[idx] = val;
+			n163s.wave[(idx << 1) + 0] = (Int8)((val & 0x0F) - 8);
+			n163s.wave[(idx << 1) + 1] = (Int8)(((val >> 4) & 0x0F) - 8);
+			changed = 1;
+		}
+	}
+	if (changed) {
+		N163UpdateChannels();
 	}
 }
 
@@ -58,14 +81,6 @@ void N163SoundWrite(Uint address, Uint value)
 		n163s.wave[(idx << 1) + 1] = (Int8)(((value >> 4) & 0x0F) - 8);
 
 		if (idx >= 0x40) {
-			int ch = (idx - 0x40) >> 3;
-			int reg = idx & 0x07;
-			if (reg == 1 || reg == 3 || reg == 5) {
-				int base = 0x40 + ch * 8;
-				n163s.phase[ch] = (Uint32)n163s.ram[base + 1]
-				                | ((Uint32)n163s.ram[base + 3] << 8)
-				                | ((Uint32)n163s.ram[base + 5] << 16);
-			}
 			N163UpdateChannels();
 		}
 		if (n163s.auto_inc) {
@@ -84,7 +99,6 @@ Int32 N163SoundRender(void)
 		Uint32 len = n163s.wave_len[i];
 		Uint32 pos;
 		Int8 sample;
-		int base = 0x40 + i * 8;
 
 		if (len == 0 || n163s.step[i] == 0 || n163s.vol[i] == 0)
 			continue;
@@ -96,17 +110,12 @@ Int32 N163SoundRender(void)
 			n163s.phase[i] = (pos << 16) | (n163s.phase[i] & 0xFFFF);
 		}
 
-		/* Keep internal RAM phase bytes synchronized with hardware counter */
-		n163s.ram[base + 1] = (Uint8)(n163s.phase[i] & 0xFF);
-		n163s.ram[base + 3] = (Uint8)((n163s.phase[i] >> 8) & 0xFF);
-		n163s.ram[base + 5] = (Uint8)((n163s.phase[i] >> 16) & 0xFF);
-
 		sample = n163s.wave[(Uint8)(n163s.wave_addr[i] + pos)];
 		accum += (Int32)sample * (Int32)n163s.vol[i];
 	}
 
 	if (n163s.num_ch > 1)
-		accum = (accum * 2) / n163s.num_ch;
+		accum = (accum * 7) / (n163s.num_ch + 2);
 
 	return accum;
 }
