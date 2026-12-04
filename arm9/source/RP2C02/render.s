@@ -517,6 +517,24 @@ bglp:
 	add r9, r0, r2
 	add r9, r9, r1, lsl#4	;@ r9 = tileadr, as shown before
 
+	ldr_ r0, mapperNr
+	cmp r0, #5
+	bne 8f
+	ldr r0, =mmc5_exram_mode
+	ldrb r0, [r0]
+	cmp r0, #1
+	bne 8f
+	;@ MMC5 ExRAM extended attribute mode ($5104 == 1)
+	bic r1, r5, #0xFC00
+	ldr r0, =NES_XRAM + 0x1C00
+	ldrb r0, [r0, r1]
+	mov r6, r0, lsr#6
+	mov r6, r6, lsl#2		;@ attr = (exbyte >> 6) << 2
+	and r0, r0, #0x3F
+	bic r9, r9, #0x1000		;@ ignore PPUCTRL BG pattern table bit in ExGrafix mode
+	orr r9, r9, r0, lsl#12	;@ encode 4KB CHR bank in upper bits of r9
+	b 9f
+8:
 					;@ attr = ((pNTBL[attrAdr+(ntbl_x>>2)]>>((ntbl_x&2)+attrsft))&3)<<2;
 	add r0, r3, r4, lsr#2
 	ldrb r0, [r7, r0]
@@ -526,7 +544,7 @@ bglp:
 	mov r0, r0, lsr r1
 	and r0, r0, #3
 	mov r6, r0, lsl#2
-
+9:
 	cmp r11, r9
 	cmpeq r12, r6
 	cmpeq r8, #0
@@ -561,12 +579,28 @@ bgnocache:
 	mov r11, r9			;@ cache_tile = tileadr
 	mov r12, r6			;@ cache_attr = attr
 	stmfd sp!, {r3 - r5, r11 - r12}	;@ Not enough register
+	ldr_ r0, mapperNr
+	cmp r0, #5
+	bne 7f
+	ldr r0, =mmc5_exram_mode
+	ldrb r0, [r0]
+	cmp r0, #1
+	bne 7f
+	ldr_ r0, vmemBase
+	ldr_ r1, vmemMask
+	and r2, r9, r1
+	add r0, r0, r2
+	ldrb r11, [r0]			;@ r11 = chr_l
+	ldrb r12, [r0, #8]		;@ r12 = chr_h
+	b 6f
+7:
 	mov r0, r9, lsr#10
 	bic r1, r9, #0xFC00
 	ldr r2, =vram_map
 	ldr r0, [r2, r0, lsl#2]
 	ldrb r11, [r0, r1]!		;@ r11 = chr_l
 	ldrb r12, [r0, #8]		;@ r12 = chr_h
+6:
 
 	orr r0, r11, r12		;@ *pBGw = chr_h|chr_l
 	ldr_ r1, BGwrite

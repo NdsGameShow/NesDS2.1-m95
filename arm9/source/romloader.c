@@ -685,6 +685,16 @@ int loadrom() {
 		apply_display_settings();
 	}
 
+	/* Force Pure-Soft rendering (top screen) for Just Breed (Mapper 5) */
+	if (globals.mapperNr == 5 &&
+	    (strstr(romfilename, "Just Breed") != NULL ||
+	     strstr(romfilename, "JUST BREED") != NULL ||
+	     strstr(romfilename, "JustBreed") != NULL ||
+	     strstr(romfilename, "just breed") != NULL)) {
+		__emuflags = (__emuflags & ~ALLPIXEL) | SOFTRENDER;
+		apply_display_settings();
+	}
+
 	load_sram();
 	//if (autostate) loadstate(..);
 

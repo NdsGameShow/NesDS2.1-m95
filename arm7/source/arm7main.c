@@ -9,6 +9,7 @@
 
 #include "s_n163.h"
 #include "s_s5b.h"
+#include "s_mmc5.h"
 
 #define MIXFREQ 0x5e00
 #define MIXBUFSIZE 128
@@ -110,9 +111,9 @@ static inline short soundconvert(short output, int sft)
 void restartsound(int ch) {
 	chan = ch;
 
-	u32 apu_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x14) : ((IPC_MAPPER == 69) ? SOUND_VOL(0x16) : SOUND_VOL(0x3F));
-	u32 noi_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x10) : ((IPC_MAPPER == 69) ? SOUND_VOL(0x12) : SOUND_VOL(0x2F));
-	u32 pcm_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x28) : ((IPC_MAPPER == 69) ? SOUND_VOL(0x2C) : SOUND_VOL(0x7F));
+	u32 apu_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x14) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x1C) : SOUND_VOL(0x3F));
+	u32 noi_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x10) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x16) : SOUND_VOL(0x2F));
+	u32 pcm_vol = (IPC_MAPPER == 19) ? SOUND_VOL(0x28) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x38) : SOUND_VOL(0x7F));
 	SCHANNEL_CR(0)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(1)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(2)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
@@ -244,6 +245,17 @@ void mix(int chan) {
 			S5BSyncFromIPC();
 			for(i = 0; i < MIXBUFSIZE; i++) {
 				Int32 output = S5BSoundRender() << 3;
+				output = (mixprev[6] * 3 + output) >> 2;
+				if (output > 32767) output = 32767;
+				else if (output < -32768) output = -32768;
+				*dst++ = output;
+				mixprev[6] = output;
+			}
+			dst += MIXBUFSIZE * 5;
+		} else if(mapper == 5) {
+			MMC5SyncFromIPC();
+			for(i = 0; i < MIXBUFSIZE; i++) {
+				Int32 output = MMC5SoundRender();
 				output = (mixprev[6] * 3 + output) >> 2;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
@@ -487,6 +499,7 @@ void nesmain() {
 	VRC6SoundInstall();
 	N163SoundInstall();
 	S5BSoundInstall();
+	MMC5SoundInstall();
 
 	resetAPU();
 	NESVolume(0);

@@ -2,6 +2,7 @@
 	#include "equates.h"
 ;@----------------------------------------------------------------------------
 	.global mapper5init
+	.global mmc5_exram_mode
 
 .struct mapperData
 counter:	.byte 0
@@ -12,25 +13,28 @@ chrBank:	.byte 0
 mmc5IrqR:	.byte 0
 mmc5Mul1:	.byte 0
 mmc5Mul2:	.byte 0
-m5mirror:	.word 0
+m5mirror:	.byte 0
+fillTile:	.byte 0
+fillAttr:	.byte 0
+pad5:		.byte 0
 
 prgPage0:	.byte 0
 prgPage1:	.byte 0
 prgPage2:	.byte 0
 prgPage3:	.byte 0
 
-chrPage0:	.word 0
-chrPage1:	.word 0
-chrPage2:	.word 0
-chrPage3:	.word 0
-chrPage4:	.word 0
-chrPage5:	.word 0
-chrPage6:	.word 0
-chrPage7:	.word 0
-chrPage8:	.word 0
-chrPage9:	.word 0
-chrPage10:	.word 0
-chrPage11:	.word 0
+chrPage0:	.hword 0
+chrPage1:	.hword 0
+chrPage2:	.hword 0
+chrPage3:	.hword 0
+chrPage4:	.hword 0
+chrPage5:	.hword 0
+chrPage6:	.hword 0
+chrPage7:	.hword 0
+chrPage8:	.hword 0
+chrPage9:	.hword 0
+chrPage10:	.hword 0
+chrPage11:	.hword 0
 ;@----------------------------------------------------------------------------
 .section .text,"ax"
 ;@----------------------------------------------------------------------------
@@ -39,10 +43,10 @@ mapper5init:
 ;@----------------------------------------------------------------------------
 	.word rom_W,rom_W,rom_W,rom_W
 
-	adr r1,write0
+	ldr r1,=write0
 	str_ r1,rp2A03MemWrite
 
-	adr r1,mmc5_r
+	ldr r1,=mmc5_r
 	str_ r1,rp2A03MemRead
 
 	mov r0,#3
@@ -55,10 +59,31 @@ mapper5init:
 	strb_ r0,prgPage2
 	strb_ r0,prgPage3
 
-	adr r0,hook
+	ldr r0,=hook
 	str_ r0,scanlineHook
 
+	stmfd sp!,{r0-r2,lr}
+	mov r0,#0
+	ldr r1,=mmc5_exram_mode
+	strb r0,[r1]
+	ldr r1,=exsound_state_ram
+	mov r2,#256/4
+	bl filler
+
+	mov r0,#0
+	ldr r1,=ipc_region
+	add r1,r1,#4608
+	mov r2,#256/4
+	bl filler
+
+	ldr r0,=ipc_region
+	add r0,r0,#4608
+	mov r1,#32
+	bl DC_FlushRange
+	ldmfd sp!,{r0-r2,lr}
+
 	bx lr
+	.ltorg
 ;@----------------------------------------------------------------------------
 BGCNT	= 0x1800	;@ Also defined in RP2C02.s
 m0000_xram:
@@ -80,8 +105,14 @@ write0:
 	beq _00
 	cmp r2,#0x01
 	beq _01
+	cmp r2,#0x04
+	beq _04
 	cmp r2,#0x05
 	beq _05
+	cmp r2,#0x06
+	beq _06
+	cmp r2,#0x07
+	beq _07
 	cmp r2,#0x14
 	bxlt lr			;@ Get out.
 	cmp r2,#0x17
@@ -104,19 +135,62 @@ _01:
 	and r0,r0,#0x03
 	strb_ r0,chrSize
 	b mmc5ChrB		;@ Both A and B?
+_04:
+	and r0,r0,#0x03
+	ldr r1,=mmc5_exram_mode
+	strb r0,[r1]
+	bx lr
+m0000_fill:
+	.word BGCNT+0x0400, NES_XRAM+0x1800,NES_XRAM+0x1800,NES_XRAM+0x1800,NES_XRAM+0x1800
+	.word NDS_BG+0x2000,NDS_BG+0x2000,NDS_BG+0x2000,NDS_BG+0x2000
+
+_06:
+	strb_ r0,fillTile
+	b updateFillNT
+
+_07:
+	and r0,r0,#3
+	mov r1,#0x55
+	mul r0,r1,r0
+	strb_ r0,fillAttr
+updateFillNT:
+	stmfd sp!,{r0-r4,r12,lr}
+	ldr r1,=NES_XRAM+0x1800
+	ldrb_ r0,fillTile
+	orr r0,r0,r0,lsl#8
+	orr r0,r0,r0,lsl#16
+	mov r2,#960/4
+	bl filler
+	ldr r1,=NES_XRAM+0x1800+960
+	ldrb_ r0,fillAttr
+	orr r0,r0,r0,lsl#8
+	orr r0,r0,r0,lsl#16
+	mov r2,#64/4
+	bl filler
+	ldrb_ r0,m5mirror
+	cmp r0,#0xFF
+	bne 1f
+	ldr r0,=m0000_fill
+	bl setNameTables
+1:
+	ldmfd sp!,{r0-r4,r12,pc}
+
 _05:
 	strb_ r0,m5mirror
+	cmp r0,#0xFF
+	ldreq r0,=m0000_fill
+	beq setNameTables
 	cmp r0,#0x55
 	beq mirror5_1
 	cmp r0,#0
 	beq mirror5_1
 	cmp r0, #0xaa
-	adreq r0,m0000_xram
+	ldreq r0,=m0000_xram
 	beq setNameTables
 	cmp r0,#0xE4
 	beq mirror4_
 	eor r1,r0,r0,lsr#4
-	ands r1,r1,#0x0C
+	ands r0,r1,#0x0C
 	b mirror2V_
 @	b mirrorKonami_
 
@@ -184,68 +258,66 @@ _27:
 	orr r0, r0, r1, lsl#8
 	adrl_ r1,chrPage0
 	sub r2,r2,#0x20
-	str r0,[r1, r2, lsl#2]
+	add r1, r1, r2, lsl#1
+	strh r0, [r1]
 mmc5ChrA:
-@	bx lr			;@ Get out?
+	str lr,[sp,#-4]!
 	ldrb_ r1,chrSize
 	cmp r1,#0x00
 	bne notCh0
-	ldr_ r0,chrPage7
-@	mov r0,r0,lsr#3
-	b chr01234567_
+	ldrh_ r0,chrPage7
+	mov r0,r0,lsr#3
+	bl chr01234567_
+	ldmfd sp!,{pc}
 notCh0:
-	str lr,[sp,#-4]!
 	cmp r1,#0x01
 	bne notCh1
-	ldr_ r0,chrPage3
-@	mov r0,r0,lsr#2
+	ldrh_ r0,chrPage3
+	mov r0,r0,lsr#2
 	bl chr0123_
-	ldr lr,[sp],#4
-	ldr_ r0,chrPage7
-@	mov r0,r0,lsr#2
-@	b chr4567_
-	bx lr			;@ Get out?
+	ldrh_ r0,chrPage7
+	mov r0,r0,lsr#2
+	bl chr4567_
+	ldmfd sp!,{pc}
 notCh1:
 	cmp r1,#0x02
 	bne notCh2
-	ldr_ r0,chrPage1
-@	mov r0,r0,lsr#1
+	ldrh_ r0,chrPage1
+	mov r0,r0,lsr#1
 	bl chr01_
-	ldr_ r0,chrPage3
-@	mov r0,r0,lsr#1
+	ldrh_ r0,chrPage3
+	mov r0,r0,lsr#1
 	bl chr23_
-	ldr_ r0,chrPage5
-@	mov r0,r0,lsr#1
-@	bl chr45_
-	ldr lr,[sp],#4
-	ldr_ r0,chrPage7
-@	mov r0,r0,lsr#1
-@	b chr67_
-	bx lr			;@ Get out?
+	ldrh_ r0,chrPage5
+	mov r0,r0,lsr#1
+	bl chr45_
+	ldrh_ r0,chrPage7
+	mov r0,r0,lsr#1
+	bl chr67_
+	ldmfd sp!,{pc}
 notCh2:
-	ldr_ r0,chrPage0
+	ldrh_ r0,chrPage0
 	bl chr0_
-	ldr_ r0,chrPage1
+	ldrh_ r0,chrPage1
 	bl chr1_
-	ldr_ r0,chrPage2
+	ldrh_ r0,chrPage2
 	bl chr2_
-	ldr_ r0,chrPage3
+	ldrh_ r0,chrPage3
 	bl chr3_
-	ldr_ r0,chrPage4
-@	bl chr4_
-	ldr_ r0,chrPage5
-@	bl chr5_
-	ldr_ r0,chrPage6
-@	bl chr6_
-	ldr lr,[sp],#4
-	ldr_ r0,chrPage7
-@	b chr7_
-	bx lr			;@ Get out?
+	ldrh_ r0,chrPage4
+	bl chr4_
+	ldrh_ r0,chrPage5
+	bl chr5_
+	ldrh_ r0,chrPage6
+	bl chr6_
+	ldrh_ r0,chrPage7
+	bl chr7_
+	ldmfd sp!,{pc}
 _30:
 	and r0, r0, #3
 	strb_ r0, chrBank
 	bx lr
-_28:				;@ For background.
+_28:				;@ For background ($5128-$512B).
 _29:
 _2a:
 _2b:
@@ -253,66 +325,82 @@ _2b:
 	orr r0, r0, r1, lsl#8
 	adrl_ r1,chrPage0
 	sub r2,r2,#0x20
-	add r1, r1, r2, lsl#2
-	str r0,[r1]
+	add r1, r1, r2, lsl#1
+	strh r0,[r1]
 mmc5ChrB:
-@	bx lr			;@ Get out?
+	ldr r0,=mmc5_exram_mode
+	ldrb r0,[r0]
+	cmp r0,#1
+	bxeq lr
+	str lr,[sp,#-4]!
 	ldrb_ r1,chrSize
 	cmp r1,#0x00
 	bne notChB0
-	ldr_ r0,chrPage11
+	ldrh_ r0,chrPage11
 	mov r0,r0,lsr#3
-	b chr01234567_
+	bl chr0123_
+	ldmfd sp!,{pc}
 notChB0:
-	str lr,[sp,#-4]!
 	cmp r1,#0x01
 	bne notChB1
-	ldr_ r0,chrPage11
-@	mov r0,r0,lsr#2
-@	bl chr0123_
-	ldr lr,[sp],#4
-	ldr_ r0,chrPage11
+	ldrh_ r0,chrPage11
 	mov r0,r0,lsr#2
-	b chr4567_
-	bx lr
+	bl chr0123_
+	ldmfd sp!,{pc}
 notChB1:
 	cmp r1,#0x02
 	bne notChB2
-	ldr_ r0,chrPage9
-@	mov r0,r0,lsr#1
-@	bl chr01_
-	ldr_ r0,chrPage11
-@	mov r0,r0,lsr#1
-@	bl chr23_
-	ldr_ r0,chrPage9
+	ldrh_ r0,chrPage9
 	mov r0,r0,lsr#1
-	bl chr45_
-	ldr lr,[sp],#4
-	ldr_ r0,chrPage11
+	bl chr01_
+	ldrh_ r0,chrPage11
 	mov r0,r0,lsr#1
-	b chr67_
-	bx lr
+	bl chr23_
+	ldmfd sp!,{pc}
 notChB2:
-	ldr_ r0,chrPage8
-@	bl chr0_
-	ldr_ r0,chrPage9
-@	bl chr1_
-	ldr_ r0,chrPage10
-@	bl chr2_
-	ldr_ r0,chrPage11
-@	bl chr3_
-	ldr_ r0,chrPage8
-	bl chr4_
-	ldr_ r0,chrPage9
-	bl chr5_
-	ldr_ r0,chrPage10
-	bl chr6_
-	ldr lr,[sp],#4
-	ldr_ r0,chrPage11
-	b chr7_
+	ldrh_ r0,chrPage8
+	bl chr0_
+	ldrh_ r0,chrPage9
+	bl chr1_
+	ldrh_ r0,chrPage10
+	bl chr2_
+	ldrh_ r0,chrPage11
+	bl chr3_
+	ldmfd sp!,{pc}
 
 map5Sound:
-	bx lr
+	and r1,addy,#0xff
+	cmp r1,#0x16
+	bxcs lr
+	stmfd sp!,{r0-r3,r12,lr}
+	ldr r2,=exsound_state_ram
+	strb r0,[r2,r1]
+	ldr r3,=ipc_region
+	add r3,r3,#4608
+	strb r0,[r3,r1]
+
+	cmp r1,#0x03
+	ldreqb r0,[r2,#0x16]
+	addeq r0,r0,#1
+	streqb r0,[r2,#0x16]
+	streqb r0,[r3,#0x16]
+
+	cmp r1,#0x07
+	ldreqb r0,[r2,#0x17]
+	addeq r0,r0,#1
+	streqb r0,[r2,#0x17]
+	streqb r0,[r3,#0x17]
+
+	cmp r1,#0x15
+	ldreqb r0,[r2,#0x18]
+	addeq r0,r0,#1
+	streqb r0,[r2,#0x18]
+	streqb r0,[r3,#0x18]
+
+	mov r0,r3
+	mov r1,#32
+	bl DC_FlushRange
+	ldmfd sp!,{r0-r3,r12,pc}
 ;@----------------------------------------------------------------------------
 mmc5_200:
 	and r2,addy,#0xff
@@ -339,11 +427,11 @@ setEnIrq:
 	b rp2A03SetIRQPin
 ;@----------------------------------------------------------------------------
 mmc5_c00w:
-	@dup write, no need
-	@ldr r1, =NES_XRAM - 0x4000
-	@strb r0, [r1, addy]
-
-	/* update BG */
+	ldr r1, =NES_XRAM - 0x4000
+	strb r0, [r1, addy]
+	ldrb_ r1, m5mirror
+	cmp r1, #0xAA
+	bxne lr
 	ldr r1, =NES_XRAM + 0x1C00
 	ldr r2, =NDS_BG+0x2000
 	b writeBG
@@ -423,3 +511,9 @@ h1:
 	beq rp2A03SetIRQPin
 	bx lr
 ;@----------------------------------------------------------------------------
+
+	.section .bss
+	.align 2
+mmc5_exram_mode:
+	.byte 0
+	.align 2
