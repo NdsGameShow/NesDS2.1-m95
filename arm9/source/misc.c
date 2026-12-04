@@ -30,6 +30,18 @@ void reg4015interrupt(u32 msg, void *none)
 ******************************/
 void writeAPU(u32 val,u32 addr) 
 {
+	if (addr >= 0x4000 && addr <= 0x4017) {
+		extern u8 exsound_state_ram[];
+		u8 b = (u8)(val & 0xFF);
+		exsound_state_ram[0xD0 + (addr - 0x4000)] = b;
+		if (addr == 0x4008 && (b & 0x7F) != 0) {
+			exsound_state_ram[0xE8] = b;
+		} else if (addr == 0x400A) {
+			exsound_state_ram[0xE9] = b;
+		} else if (addr == 0x400B) {
+			exsound_state_ram[0xEA] = b;
+		}
+	}
 	if (addr != 0x4011 &&
 			((addr > 0x8000 && (globals.mapperNr == 24 || globals.mapperNr == 26)) ||
 			(addr < 0x4018 || globals.mapperNr == 20) ||
@@ -392,6 +404,12 @@ void read_savestate(int num) {
 	leave_save_context();
 	(void)Sound_reset();
 	(void)Sound_resume();
+	{
+		extern u8 exsound_state_ram[IPC_EXSOUND_SIZE];
+		exsound_state_ram[0xEF]++;
+		memcpy(IPC_EXSOUND, exsound_state_ram, IPC_EXSOUND_SIZE);
+		DC_FlushRange(IPC_EXSOUND, IPC_EXSOUND_SIZE);
+	}
 	REG_MASTER_BRIGHT = saved_bright;
 }
 
