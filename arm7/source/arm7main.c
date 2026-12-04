@@ -468,18 +468,16 @@ void readAPU()
 	u32 msg;
 	if (shared[0xEF] != last_restore_trig) {
 		int r;
-		Uint8 r4015 = shared[0xD0 + 0x15] | 0x0F;
+		Uint8 r4015 = shared[0xD0 + 0x15] & 0x0F;
 		last_restore_trig = shared[0xEF];
-		APUSoundWrite(0x4015, r4015);
-		for (r = 0; r < 0x14; r++) {
+		APUSoundWrite(0x4015, 0x00);
+		for (r = 0; r < 0x10; r++) {
 			Uint8 v = shared[0xD0 + r];
-			if (r == 0x11) continue;
-			if (r == 0x08 && (v & 0x7F) == 0 && shared[0xE8] != 0)
-				v = shared[0xE8];
-			if (r == 0x0A && v == 0 && shared[0xE9] != 0)
-				v = shared[0xE9];
-			if (r == 0x0B && v == 0 && shared[0xEA] != 0)
-				v = shared[0xEA];
+			int ch = r >> 2;
+			if (!(r4015 & (1 << ch))) continue;
+			if ((r == 0x03 || r == 0x07 || r == 0x0F) && !(shared[0xD0 + (ch << 2)] & 0x10)) {
+				continue;
+			}
 			APUSoundWrite(0x4000 + r, v);
 		}
 		APUSoundWrite(0x4015, r4015);

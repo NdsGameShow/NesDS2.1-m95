@@ -227,8 +227,18 @@ initcart: @called from C:  r0=rom, (r1=emuFlags?)
 	mov r1,m6502zpage		@ m6502zpage,=NES_RAM
 	mov r2,#0x800/4			
 	bl filler				@ reset NES RAM
+	mov r0,#0
 	ldr r1,=CART_SRAM		@ clear nes sram
 	mov r2,#0x2000/4
+	bl filler
+	mov r0,#0
+	ldr r1,=exsound_state_ram	@ clear exsound mirror
+	mov r2,#256/4
+	bl filler
+	mov r0,#0
+	ldr r1,=ipc_region
+	add r1,r1,#4608
+	mov r2,#256/4
 	bl filler
 
 	ldr r0, =0x4000004

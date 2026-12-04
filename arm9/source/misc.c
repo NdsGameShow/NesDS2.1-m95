@@ -32,15 +32,7 @@ void writeAPU(u32 val,u32 addr)
 {
 	if (addr >= 0x4000 && addr <= 0x4017) {
 		extern u8 exsound_state_ram[];
-		u8 b = (u8)(val & 0xFF);
-		exsound_state_ram[0xD0 + (addr - 0x4000)] = b;
-		if (addr == 0x4008 && (b & 0x7F) != 0) {
-			exsound_state_ram[0xE8] = b;
-		} else if (addr == 0x400A) {
-			exsound_state_ram[0xE9] = b;
-		} else if (addr == 0x400B) {
-			exsound_state_ram[0xEA] = b;
-		}
+		exsound_state_ram[0xD0 + (addr - 0x4000)] = (u8)(val & 0xFF);
 	}
 	if (addr != 0x4011 &&
 			((addr > 0x8000 && (globals.mapperNr == 24 || globals.mapperNr == 26)) ||
@@ -333,6 +325,16 @@ void write_savestate(int num) {
 	romfileext[1] = 's';
 	romfileext[2] = '0' + num;
 	romfileext[3] = 0;
+	if (globals.mapperNr == 5) {
+		extern u8 CART_SRAM[];
+		extern u8 NES_XRAM[];
+		extern u8 exchr_ram[];
+		extern u8 mmc5_exram_mode;
+		extern u8 exsound_state_ram[IPC_EXSOUND_SIZE];
+		memcpy(exchr_ram, CART_SRAM, 0x7000);
+		memcpy(exchr_ram + 0x7000, NES_XRAM + 0x1C00, 0x400);
+		exsound_state_ram[0xF0] = mmc5_exram_mode;
+	}
 	savestate((u32)p);
 	f = fopen(romfilename,"wb");
 	if (f) {
@@ -389,6 +391,16 @@ void read_savestate(int num) {
 		    fgetc(f) == EOF) {
 			fclose(f);
 			loadstate((u32)p);
+			if (globals.mapperNr == 5) {
+				extern u8 CART_SRAM[];
+				extern u8 NES_XRAM[];
+				extern u8 exchr_ram[];
+				extern u8 mmc5_exram_mode;
+				extern u8 exsound_state_ram[IPC_EXSOUND_SIZE];
+				memcpy(CART_SRAM, exchr_ram, 0x7000);
+				memcpy(NES_XRAM + 0x1C00, exchr_ram + 0x7000, 0x400);
+				mmc5_exram_mode = exsound_state_ram[0xF0];
+			}
 			{
 				extern u8 exsound_state_ram[IPC_EXSOUND_SIZE];
 				memcpy(IPC_EXSOUND, exsound_state_ram, IPC_EXSOUND_SIZE);
