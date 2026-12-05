@@ -205,12 +205,16 @@ static int sram_cache_valid = 0;
 
 void load_sram() {
 	FILE *f;
+	char *dot;
 
 	if (!active_interface) return;
 
 	sram_cache_valid = 0;
 	enter_save_context();
 
+	dot = strrchr(romfilename, '.');
+	if (!dot) { leave_save_context(); return; }
+	romfileext = dot + 1;
 	romfileext[0] = 's';
 	romfileext[1] = 'a';
 	romfileext[2] = 'v';
@@ -234,14 +238,21 @@ void load_sram() {
 * description:		used in emulation.
 ******************************/
 void save_sram() {
+	extern int Sound_pause(void);
+	extern int Sound_resume(void);
 	FILE *f;
+	char *dot;
 
 	if (!active_interface) return;
 	if (sram_cache_valid && memcmp(last_saved_sram, (u8 *)CART_SRAM, 0x2000) == 0)
 		return;
 
+	(void)Sound_pause();
 	enter_save_context();
 
+	dot = strrchr(romfilename, '.');
+	if (!dot) { leave_save_context(); (void)Sound_resume(); return; }
+	romfileext = dot + 1;
 	romfileext[0] = 's';
 	romfileext[1] = 'a';
 	romfileext[2] = 'v';
@@ -256,6 +267,7 @@ void save_sram() {
 		fclose(f);
 	}
 	leave_save_context();
+	(void)Sound_resume();
 }
 
 #define SAVESTATE_MAGIC "M95_SS03"
