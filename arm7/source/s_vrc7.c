@@ -102,7 +102,7 @@ static void update_slot_gain(int c)
 {
 	FAST_CH *ch = &vrc7.ch[c];
 	Int32 m_idx = (ch->mod.eg_val >> 4) - (ch->mod.tl << 1);
-	Int32 c_idx = (ch->car.eg_val >> 4) - (ch->vol << 3);
+	Int32 c_idx = (ch->car.eg_val >> 4) - (ch->vol * 6);
 
 	if (ch->mod.eg_mode == EG_OFF || m_idx <= 0) ch->mod.gain = 0;
 	else ch->mod.gain = gain128[(m_idx > 127) ? 127 : m_idx];
@@ -256,9 +256,15 @@ static void step_slot_block(FAST_SLOT *s, Uint8 sus, Uint8 key_on)
 
 void VRC7SyncFromIPC(void)
 {
+	static Uint8 last_load_trig = 0;
 	volatile const Uint8 *shared = (volatile const Uint8 *)(IPC + 4608);
 	Uint8 trig = shared[0x40];
 	int i, c;
+
+	if (shared[0xEF] != last_load_trig) {
+		last_load_trig = shared[0xEF];
+		vrc7.last_trig = (Uint8)(trig ^ 0xFF);
+	}
 
 	if (trig != vrc7.last_trig) {
 		vrc7.last_trig = trig;
@@ -330,8 +336,9 @@ Int32 VRC7SoundRender(void)
 		total += (c_wave * ch->car.gain) >> 5;
 	}
 
-	if (total > 30000) total = 30000;
-	else if (total < -30000) total = -30000;
+	total = total + (total >> 1);
+	if (total > 31000) total = 31000;
+	else if (total < -31000) total = -31000;
 	return total;
 }
 

@@ -169,28 +169,28 @@ void mix(int chan) {
 		s16 *dst = &buffer[chan*MIXBUFSIZE];
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundSquareRender1(), 6);
-			if (mapper == 85) output >>= 2;
+			if (mapper == 85) output = (output * 3) >> 4;
 			*dst++ = ((mixprev[0] + output) / 2);
 			mixprev[0] = output;
 		}
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundSquareRender2(), 6);
-			if (mapper == 85) output >>= 2;
+			if (mapper == 85) output = (output * 3) >> 4;
 			*dst++ = ((mixprev[1] + output) / 2);
 			mixprev[1] = output;
 		}
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundTriangleRender1(), 7);
-			if (mapper == 85) output >>= 2;
+			if (mapper == 85) output = (output * 3) >> 4;
 			*dst++ = ((mixprev[2] + output) / 2);
 			mixprev[2] = output;
 		}
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundNoiseRender1(), 6);
-			if (mapper == 85) output >>= 2;
+			if (mapper == 85) output = (output * 3) >> 4;
 			output = ((mixprev[3] + output) / 2);
 			*dst++ = output;
 			mixprev[3] = output;
@@ -272,7 +272,7 @@ void mix(int chan) {
 			VRC7SyncFromIPC();
 			for(i = 0; i < MIXBUFSIZE; i++) {
 				Int32 output = VRC7SoundRender();
-				output = (mixprev[6] * 3 + output) >> 2;
+				output = (mixprev[6] + output) >> 1;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
 				*dst++ = output;
