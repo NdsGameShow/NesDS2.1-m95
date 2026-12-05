@@ -39,9 +39,8 @@ void writeAPU(u32 val,u32 addr)
 			(addr < 0x4018 || globals.mapperNr == 20) ||
 			globals.mapperNr == 19)) {
 		u32 msg = (addr << 8) | (val & 0xFF);
-		int retries = 256;
+		int retries = 4;
 		while (!fifoSendValue32(FIFO_USER_07, msg) && --retries > 0) {
-			swiDelay(10);
 		}
 		IPC_APUW++;
 	}
@@ -242,16 +241,17 @@ void save_sram() {
 	extern int Sound_resume(void);
 	FILE *f;
 	char *dot;
+	int was_paused = (IPC_APU_STATE == FIFO_APU_PAUSE);
 
 	if (!active_interface) return;
 	if (sram_cache_valid && memcmp(last_saved_sram, (u8 *)CART_SRAM, 0x2000) == 0)
 		return;
 
-	(void)Sound_pause();
+	if (!was_paused) (void)Sound_pause();
 	enter_save_context();
 
 	dot = strrchr(romfilename, '.');
-	if (!dot) { leave_save_context(); (void)Sound_resume(); return; }
+	if (!dot) { leave_save_context(); if (!was_paused) (void)Sound_resume(); return; }
 	romfileext = dot + 1;
 	romfileext[0] = 's';
 	romfileext[1] = 'a';
@@ -267,7 +267,7 @@ void save_sram() {
 		fclose(f);
 	}
 	leave_save_context();
-	(void)Sound_resume();
+	if (!was_paused) (void)Sound_resume();
 }
 
 #define SAVESTATE_MAGIC "M95_SS03"

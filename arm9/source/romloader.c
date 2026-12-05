@@ -337,6 +337,7 @@ void do_rommenu() {
 	videoSetMode(MODE_0_2D);
 	REG_MASTER_BRIGHT = (2 << 14) | 16;
 
+	(void)Sound_reset();
 	(void)Sound_pause();
 
 	if (!global_roms) {
