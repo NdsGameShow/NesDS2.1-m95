@@ -337,7 +337,6 @@ void do_rommenu() {
 	videoSetMode(MODE_0_2D);
 	REG_MASTER_BRIGHT = (2 << 14) | 16;
 
-	(void)Sound_reset();
 	(void)Sound_pause();
 
 	if (!global_roms) {
@@ -397,6 +396,7 @@ void rommenu(int roms) {
 
 	if (romfilename[0] != '\0')
 		save_sram();
+	(void)Sound_pause();
 
 	oldinput = IPC_KEYS;
 
