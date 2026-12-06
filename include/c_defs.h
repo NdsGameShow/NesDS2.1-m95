@@ -258,6 +258,8 @@ extern int apu_vol_pct;
 extern int exsound_vol_pct;
 extern void sync_sound_volumes(void);
 extern void load_game_ini(void);
+extern void enter_save_context(void);
+extern void leave_save_context(void);
 extern void menu_setting_start(void);
 extern void menu_save_rom_ini(void);
 extern void menu_sound_start(void);

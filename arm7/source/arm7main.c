@@ -165,7 +165,7 @@ void VRC6SoundInstall();
 static inline Int32 scale_vol_pct(Int32 sample, int pct) {
 	if (pct == 100) return sample;
 	if (pct <= 0) return 0;
-	sample = (sample * pct * 1311) >> 17;
+	sample = (sample * ((pct * 1311) >> 7)) >> 10;
 	if (sample > 32767) return 32767;
 	if (sample < -32768) return -32768;
 	return sample;

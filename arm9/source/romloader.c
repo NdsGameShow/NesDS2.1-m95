@@ -531,6 +531,8 @@ void listrom(int line, int rom, int highlight) {
 * function:		load a rom to memory, for NES emulation.
 * description:	called by selectrom and bootext
 *****************************/
+static void reload_base_config(void);
+
 int loadrom() {
 	FILE *f; // rom file
 	int i; // romsize
@@ -657,6 +659,8 @@ int loadrom() {
 			return 0;
 		}
 	}
+
+	reload_base_config();
 
 	/* Force Pure-Soft rendering (top screen) for Final Lap */
 	if (globals.mapperNr == 19 &&
@@ -1117,19 +1121,18 @@ static void build_dir_filepath(char *dst, size_t dst_size, const char *dir, cons
 	memcpy(dst + dir_len, filename, file_len + 1);
 }
 
-int bootext() {
-	char default_start_dir[sizeof(inibuf)];
-	char candidate_bios[sizeof(disksyspath)];
-	int loaded_bios = 0;
-	int i;
+static int base_ini_found = 0;
+
+static void reload_base_config(void)
+{
+	FILE *f;
+	long value;
+	int render, i;
 
 	set_default_config();
-	memcpy(default_start_dir, inibuf, sizeof(default_start_dir));
-	if (findpath(8,(char *[]){default_start_dir,"/_nds/","/_dstwoplug/","/ismartplug/","/moonshl2/extlink/","/_iMenu/_ini/","/_plugin_/","/"},"nesDS.ini")){
-		// interrupt 1: read config
-		long value;
-		int render;
-
+	f = fopen(ininame, "rb");
+	if (f) {
+		fclose(f);
 		if (get_ini_long("BASwap", 0, 0, 1)) joyflags |= B_A_SWAP;
 		if (get_ini_long("LRDisable", 0, 0, 1)) joyflags |= L_R_DISABLE;
 		value = get_ini_long("Blend", NOFLICKER, 0, 3);
@@ -1153,20 +1156,34 @@ int bootext() {
 		palette_value = get_ini_long("Screen_Palette", 0, 0, 13);
 		autofire_fps = get_ini_long("AutoFire", 2, 2, 30);
 		use_saves_dir = get_ini_long("UseSavesDir", 0, 0, 1) != 0;
-		apu_vol_pct = (int)get_ini_long("APU_Vol", 100, 0, 200);
-		exsound_vol_pct = (int)get_ini_long("ExSound_Vol", 100, 0, 200);
+		apu_vol_pct = (int)get_ini_long("APU_Vol", 100, 0, 100);
+		exsound_vol_pct = (int)get_ini_long("ExSound_Vol", 100, 0, 100);
 		sync_sound_volumes();
 
 		for (i = 0 ; i < MAX_SC; i++) {
 			shortcuts_tbl[i] = get_ini_shortcut(i);
 			load_ini_gesture(i);
 		}
-		load_ini_path("StartIn", default_start_dir, inibuf, sizeof(inibuf));
-		load_ini_path("DisksysBios", defaultDisksyspath, disksyspath, sizeof(disksyspath));
 	}
 	palset();
 	__af_start = ((autofire_fps >> 1) << 8) + (autofire_fps >> 1) + (autofire_fps & 1);
 	apply_display_settings();
+}
+
+int bootext() {
+	char default_start_dir[sizeof(inibuf)];
+	char candidate_bios[sizeof(disksyspath)];
+	int loaded_bios = 0;
+	int i;
+
+	set_default_config();
+	memcpy(default_start_dir, inibuf, sizeof(default_start_dir));
+	base_ini_found = (findpath(8,(char *[]){default_start_dir,"/_nds/","/_dstwoplug/","/ismartplug/","/moonshl2/extlink/","/_iMenu/_ini/","/_plugin_/","/"},"nesDS.ini") != NULL);
+	reload_base_config();
+	if (base_ini_found) {
+		load_ini_path("StartIn", default_start_dir, inibuf, sizeof(inibuf));
+		load_ini_path("DisksysBios", defaultDisksyspath, disksyspath, sizeof(disksyspath));
+	}
 
 	i = strlen(inibuf);
 	if (i == 0 || (size_t)i >= sizeof(inibuf) - 1) {
@@ -1275,9 +1292,9 @@ int exsound_vol_pct = 100;
 void sync_sound_volumes(void)
 {
 	if (apu_vol_pct < 0) apu_vol_pct = 0;
-	if (apu_vol_pct > 200) apu_vol_pct = 200;
+	if (apu_vol_pct > 100) apu_vol_pct = 100;
 	if (exsound_vol_pct < 0) exsound_vol_pct = 0;
-	if (exsound_vol_pct > 200) exsound_vol_pct = 200;
+	if (exsound_vol_pct > 100) exsound_vol_pct = 100;
 	IPC_APU_VOL = (u32)apu_vol_pct;
 	IPC_EXSOUND_VOL = (u32)exsound_vol_pct;
 }
@@ -1330,8 +1347,8 @@ void load_game_ini(void)
 	gammavalue = get_ini_long("Screen_Gamma", gammavalue, 0, 4);
 	palette_value = get_ini_long("Screen_Palette", palette_value, 0, 13);
 	autofire_fps = get_ini_long("AutoFire", autofire_fps, 2, 30);
-	apu_vol_pct = (int)get_ini_long("APU_Vol", apu_vol_pct, 0, 200);
-	exsound_vol_pct = (int)get_ini_long("ExSound_Vol", exsound_vol_pct, 0, 200);
+	apu_vol_pct = (int)get_ini_long("APU_Vol", apu_vol_pct, 0, 100);
+	exsound_vol_pct = (int)get_ini_long("ExSound_Vol", exsound_vol_pct, 0, 100);
 	sync_sound_volumes();
 
 	for (i = 0; i < MAX_SC; i++) {

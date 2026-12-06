@@ -1370,9 +1370,9 @@ void menu_sound_start(void)
 	add_buttonp(2, &button_sound[4]);
 	show_button_group(2);
 	lastbutton = NULL;
-	consoletext(64 * 5 + 2, "Sound Balance (0-200%)", 0);
+	consoletext(64 * 5 + 2, "Sound Balance (0-100%)", 0);
 	consoletext(64 * 19 + 2, "100%: Default mapper mix", 0);
-	consoletext(64 * 21 + 2, "200%: Boost quiet audio", 0);
+	consoletext(64 * 21 + 2, "Lower one side to balance", 0);
 	refresh_sound_menu_text();
 }
 
