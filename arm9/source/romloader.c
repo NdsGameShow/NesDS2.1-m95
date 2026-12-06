@@ -696,6 +696,7 @@ int loadrom() {
 		apply_display_settings();
 	}
 
+	load_game_ini();
 	load_sram();
 	//if (autostate) loadstate(..);
 
@@ -1040,6 +1041,9 @@ static void set_default_config(void)
 	slots_num = 0;
 	screen_swap = 0;
 	use_saves_dir = false;
+	apu_vol_pct = 100;
+	exsound_vol_pct = 100;
+	sync_sound_volumes();
 	__af_state = 0;
 	__af_start = ((autofire_fps >> 1) << 8) + (autofire_fps >> 1) + (autofire_fps & 1);
 	reset_shortcuts();
@@ -1149,6 +1153,9 @@ int bootext() {
 		palette_value = get_ini_long("Screen_Palette", 0, 0, 13);
 		autofire_fps = get_ini_long("AutoFire", 2, 2, 30);
 		use_saves_dir = get_ini_long("UseSavesDir", 0, 0, 1) != 0;
+		apu_vol_pct = (int)get_ini_long("APU_Vol", 100, 0, 200);
+		exsound_vol_pct = (int)get_ini_long("ExSound_Vol", 100, 0, 200);
+		sync_sound_volumes();
 
 		for (i = 0 ; i < MAX_SC; i++) {
 			shortcuts_tbl[i] = get_ini_shortcut(i);
@@ -1260,4 +1267,82 @@ int load_gz(const char *fname)
 	return do_decompression(fname, tmpname);
 #endif
 	return 0;
+}
+
+int apu_vol_pct = 100;
+int exsound_vol_pct = 100;
+
+void sync_sound_volumes(void)
+{
+	if (apu_vol_pct < 0) apu_vol_pct = 0;
+	if (apu_vol_pct > 200) apu_vol_pct = 200;
+	if (exsound_vol_pct < 0) exsound_vol_pct = 0;
+	if (exsound_vol_pct > 200) exsound_vol_pct = 200;
+	IPC_APU_VOL = (u32)apu_vol_pct;
+	IPC_EXSOUND_VOL = (u32)exsound_vol_pct;
+}
+
+void load_game_ini(void)
+{
+	char saved_ininame[sizeof(ininame)];
+	char *dot;
+	FILE *f;
+	long value;
+	int render, i;
+
+	if (!active_interface || romfilename[0] == '\0')
+		return;
+
+	enter_save_context();
+	dot = strrchr(romfilename, '.');
+	if (!dot) { leave_save_context(); return; }
+	romfileext = dot + 1;
+	romfileext[0] = 'i';
+	romfileext[1] = 'n';
+	romfileext[2] = 'i';
+	romfileext[3] = 0;
+
+	f = fopen(romfilename, "rb");
+	if (!f) { leave_save_context(); return; }
+	fclose(f);
+
+	memcpy(saved_ininame, ininame, sizeof(ininame));
+	snprintf(ininame, sizeof(ininame), "%s", romfilename);
+
+	joyflags &= ~(B_A_SWAP | L_R_DISABLE);
+	if (get_ini_long("BASwap", 0, 0, 1)) joyflags |= B_A_SWAP;
+	if (get_ini_long("LRDisable", 0, 0, 1)) joyflags |= L_R_DISABLE;
+	value = get_ini_long("Blend", __emuflags & 3, 0, 3);
+	if (value != 2) __emuflags = (__emuflags & ~3) | value;
+	__emuflags &= ~(PALTIMING | FOLLOWMEM | SCREENSWAP | ALLPIXELON);
+	if (get_ini_long("PALTiming", 0, 0, 1)) __emuflags |= PALTIMING;
+	if (get_ini_long("FollowMem", 0, 0, 1)) __emuflags |= FOLLOWMEM;
+	if (get_ini_long("ScreenSwap", 0, 0, 1)) __emuflags |= SCREENSWAP;
+	if (get_ini_long("AllPixelOn", 0, 0, 1)) __emuflags |= ALLPIXELON;
+	render = get_ini_long("Render", (__emuflags >> 6) & 3, 0, 2);
+	__emuflags &= ~(SPLINE | SOFTRENDER);
+	if (render == 1) __emuflags |= SPLINE;
+	else if (render == 2) __emuflags |= SOFTRENDER;
+	if (get_ini_long("AutoSRAM", (__emuflags & AUTOSRAM) ? 1 : 0, 0, 1)) __emuflags |= AUTOSRAM;
+	else __emuflags &= ~AUTOSRAM;
+	ad_scale = get_ini_long("Screen_Scale", ad_scale, MIN_SCREEN_SCALE, MAX_SCREEN_SCALE);
+	ad_ypos = get_ini_long("Screen_Offset", ad_ypos, -MAX_SCREEN_OFFSET, MAX_SCREEN_OFFSET);
+	gammavalue = get_ini_long("Screen_Gamma", gammavalue, 0, 4);
+	palette_value = get_ini_long("Screen_Palette", palette_value, 0, 13);
+	autofire_fps = get_ini_long("AutoFire", autofire_fps, 2, 30);
+	apu_vol_pct = (int)get_ini_long("APU_Vol", apu_vol_pct, 0, 200);
+	exsound_vol_pct = (int)get_ini_long("ExSound_Vol", exsound_vol_pct, 0, 200);
+	sync_sound_volumes();
+
+	for (i = 0; i < MAX_SC; i++) {
+		shortcuts_tbl[i] = get_ini_shortcut(i);
+		load_ini_gesture(i);
+	}
+
+	memcpy(ininame, saved_ininame, sizeof(ininame));
+	leave_save_context();
+
+	palset();
+	__af_start = ((autofire_fps >> 1) << 8) + (autofire_fps >> 1) + (autofire_fps & 1);
+	apply_display_settings();
 }

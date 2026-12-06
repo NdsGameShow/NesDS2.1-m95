@@ -29,6 +29,8 @@
 #define IPC_APUR (*(volatile int *)(IPC+44))		//apu write start
 #define IPC_MAPPER (*(volatile int *)(IPC+48))		//nes rom mapper
 #define IPC_APU_STATE (*(volatile u32 *)(IPC+52))	//ARM7 sound-control acknowledgement
+#define IPC_APU_VOL (*(volatile u32 *)(IPC+56))	//APU volume pct (0..200)
+#define IPC_EXSOUND_VOL (*(volatile u32 *)(IPC+60))	//ExSound volume pct (0..200)
 #define IPC_PCMDATA		(unsigned char *)(IPC+128)	//used for raw pcm.
 #define IPC_APUWRITE ((unsigned int *)(IPC+512))		//apu write start
 #define IPC_AUDIODATA ((unsigned int *)(IPC+4096 + 512))	//audio data...
@@ -252,6 +254,14 @@ extern int cheat_file_exists(void);
 extern int cheat_load_enabled;
 extern void menu_cheat_start(void);
 extern void menu_cheat_refresh_load_btn(void);
+extern int apu_vol_pct;
+extern int exsound_vol_pct;
+extern void sync_sound_volumes(void);
+extern void load_game_ini(void);
+extern void menu_setting_start(void);
+extern void menu_save_rom_ini(void);
+extern void menu_sound_start(void);
+extern void menu_sound_func(void);
 
 //ips.c
 void load_ips(const char *name);

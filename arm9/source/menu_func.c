@@ -1281,6 +1281,8 @@ void menu_saveini(void)
 	ini_putl("nesDSrev2", "Screen_Palette", palette_value, ininame);
 	ini_putl("nesDSrev2", "AutoFire", autofire_fps, ininame);
 	ini_putl("nesDSrev2", "UseSavesDir", use_saves_dir, ininame);
+	ini_putl("nesDSrev2", "APU_Vol", apu_vol_pct, ininame);
+	ini_putl("nesDSrev2", "ExSound_Vol", exsound_vol_pct, ininame);
 
 	// short-cuts
 	for (i = 0; i < MAX_SC; i++) {
@@ -1304,4 +1306,88 @@ void menu_saveini(void)
 	}
 
 	(void)Sound_resume();
+}
+
+void menu_setting_start(void)
+{
+	if (romfilename[0] == '\0') {
+		draw_button(menu_button[4].name, menu_button[4].x, menu_button[4].y,
+		            menu_button[4].w, menu_button[4].h, 0x2000);
+	}
+}
+
+void menu_save_rom_ini(void)
+{
+	char saved_ininame[sizeof(ininame)];
+	char *dot;
+
+	menu_stat = 3;
+	if (!active_interface || romfilename[0] == '\0') return;
+
+	enter_save_context();
+	dot = strrchr(romfilename, '.');
+	if (!dot) { leave_save_context(); return; }
+	romfileext = dot + 1;
+	romfileext[0] = 'i';
+	romfileext[1] = 'n';
+	romfileext[2] = 'i';
+	romfileext[3] = 0;
+
+	memcpy(saved_ininame, ininame, sizeof(ininame));
+	snprintf(ininame, sizeof(ininame), "%s", romfilename);
+	menu_saveini();
+	memcpy(ininame, saved_ininame, sizeof(ininame));
+	leave_save_context();
+	consoletext(64 * 22 + 2, "Saved rom.ini", 0);
+}
+
+static struct button button_sound[] = {
+	{.name = "-10%", .x = 17, .y = 7,  .w = 4, .h = 1},
+	{.name = "+10%", .x = 24, .y = 7,  .w = 4, .h = 1},
+	{.name = "-10%", .x = 17, .y = 11, .w = 4, .h = 1},
+	{.name = "+10%", .x = 24, .y = 11, .w = 4, .h = 1},
+	{.name = "Reset (100%)", .x = 8, .y = 15, .w = 13, .h = 1},
+};
+
+static void refresh_sound_menu_text(void)
+{
+	char buf[36];
+	sprintf(buf, "APU (Std): %3d%%", apu_vol_pct);
+	consoletext(64 * 8 + 2, buf, 0);
+	sprintf(buf, "ExSound  : %3d%%", exsound_vol_pct);
+	consoletext(64 * 12 + 2, buf, 0);
+}
+
+void menu_sound_start(void)
+{
+	menu_stat = 5;
+	menu_func = menu_sound_func;
+	user_bcnt = 0;
+	add_buttonp(2, &button_sound[0]);
+	add_buttonp(2, &button_sound[1]);
+	add_buttonp(2, &button_sound[2]);
+	add_buttonp(2, &button_sound[3]);
+	add_buttonp(2, &button_sound[4]);
+	show_button_group(2);
+	lastbutton = NULL;
+	consoletext(64 * 5 + 2, "Sound Balance (0-200%)", 0);
+	consoletext(64 * 19 + 2, "100%: Default mapper mix", 0);
+	consoletext(64 * 21 + 2, "200%: Boost quiet audio", 0);
+	refresh_sound_menu_text();
+}
+
+void menu_sound_func(void)
+{
+	do_top_menu();
+	if (lastbutton && touchstate == 4 && lastbutton_type == 2) {
+		switch (lastbutton_cnt) {
+		case 0: apu_vol_pct -= 10; break;
+		case 1: apu_vol_pct += 10; break;
+		case 2: exsound_vol_pct -= 10; break;
+		case 3: exsound_vol_pct += 10; break;
+		case 4: apu_vol_pct = 100; exsound_vol_pct = 100; break;
+		}
+		sync_sound_volumes();
+		refresh_sound_menu_text();
+	}
 }

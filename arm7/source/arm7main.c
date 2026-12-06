@@ -162,14 +162,28 @@ Int32 VRC6SoundRender2();
 Int32 VRC6SoundRender3();
 void VRC6SoundInstall();
 
+static inline Int32 scale_vol_pct(Int32 sample, int pct) {
+	if (pct == 100) return sample;
+	if (pct <= 0) return 0;
+	sample = (sample * pct * 1311) >> 17;
+	if (sample > 32767) return 32767;
+	if (sample < -32768) return -32768;
+	return sample;
+}
+
 void mix(int chan) {
 	int mapper = IPC_MAPPER;
+	int apu_pct = (int)IPC_APU_VOL;
+	int ex_pct = (int)IPC_EXSOUND_VOL;
+	if (apu_pct < 0 || apu_pct > 200) apu_pct = 100;
+	if (ex_pct < 0 || ex_pct > 200) ex_pct = 100;
 	if(!APU_paused) {
 		int i;
 		s16 *dst = &buffer[chan*MIXBUFSIZE];
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundSquareRender1(), 6);
 			if (mapper == 85) output = (output * 3) >> 4;
+			output = scale_vol_pct(output, apu_pct);
 			*dst++ = ((mixprev[0] + output) / 2);
 			mixprev[0] = output;
 		}
@@ -177,6 +191,7 @@ void mix(int chan) {
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundSquareRender2(), 6);
 			if (mapper == 85) output = (output * 3) >> 4;
+			output = scale_vol_pct(output, apu_pct);
 			*dst++ = ((mixprev[1] + output) / 2);
 			mixprev[1] = output;
 		}
@@ -184,6 +199,7 @@ void mix(int chan) {
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundTriangleRender1(), 7);
 			if (mapper == 85) output = (output * 3) >> 4;
+			output = scale_vol_pct(output, apu_pct);
 			*dst++ = ((mixprev[2] + output) / 2);
 			mixprev[2] = output;
 		}
@@ -191,13 +207,14 @@ void mix(int chan) {
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundNoiseRender1(), 6);
 			if (mapper == 85) output = (output * 3) >> 4;
+			output = scale_vol_pct(output, apu_pct);
 			output = ((mixprev[3] + output) / 2);
 			*dst++ = output;
 			mixprev[3] = output;
 		}
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
-			Int32 output = soundconvert(NESAPUSoundDpcmRender1(), 4);
+			Int32 output = scale_vol_pct(soundconvert(NESAPUSoundDpcmRender1(), 4), apu_pct);
 			output = ((mixprev[4] + output) / 2);
 			*dst++ = output;
 			mixprev[4] = output;
@@ -205,7 +222,7 @@ void mix(int chan) {
 		dst+=MIXBUFSIZE;
 		if(mapper == 20 || mapper == 256) {
 			for(i = 0; i < MIXBUFSIZE; i++) {
-				Int32 output = soundconvert(FDSSoundRender3(), 0);
+				Int32 output = scale_vol_pct(soundconvert(FDSSoundRender3(), 0), ex_pct);
 				output = ((mixprev[5] + output) / 2);
 				*dst++ = output;
 				mixprev[5] = output;
@@ -216,21 +233,22 @@ void mix(int chan) {
 		dst+=MIXBUFSIZE;
 		if(mapper == 24 || mapper == 26 || mapper == 256) {
 			for(i = 0; i < MIXBUFSIZE; i++) {
-				Int32 output = VRC6SoundRender1() << 11;
+				Int32 output = scale_vol_pct(VRC6SoundRender1() << 11, ex_pct);
 				output = (mixprev[6] * 3 + output) >> 2;
+				output = scale_vol_pct(output, ex_pct);
 				*dst++ = output;
 				mixprev[6] = output;
 			}
 			dst+=MIXBUFSIZE;
 			for(i = 0; i < MIXBUFSIZE; i++) {
-				Int32 output = VRC6SoundRender2() << 11;
+				Int32 output = scale_vol_pct(VRC6SoundRender2() << 11, ex_pct);
 				output = ((mixprev[7] + output) / 2);
 				*dst++ = output;
 				mixprev[7] = output;
 			}
 			dst+=MIXBUFSIZE;
 			for(i = 0; i < MIXBUFSIZE; i++) {
-				Int32 output = VRC6SoundRender3() << 10;
+				Int32 output = scale_vol_pct(VRC6SoundRender3() << 10, ex_pct);
 				output = ((mixprev[8] + output) / 2);
 				*dst++ = output;
 				mixprev[8] = output;
@@ -242,6 +260,7 @@ void mix(int chan) {
 				output = (mixprev[6] * 3 + output) >> 2;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
+				output = scale_vol_pct(output, ex_pct);
 				*dst++ = output;
 				mixprev[6] = output;
 			}
@@ -253,6 +272,7 @@ void mix(int chan) {
 				output = (mixprev[6] * 3 + output) >> 2;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
+				output = scale_vol_pct(output, ex_pct);
 				*dst++ = output;
 				mixprev[6] = output;
 			}
@@ -264,6 +284,7 @@ void mix(int chan) {
 				output = (mixprev[6] * 3 + output) >> 2;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
+				output = scale_vol_pct(output, ex_pct);
 				*dst++ = output;
 				mixprev[6] = output;
 			}
@@ -275,6 +296,7 @@ void mix(int chan) {
 				output = (mixprev[6] + output) >> 1;
 				if (output > 32767) output = 32767;
 				else if (output < -32768) output = -32768;
+				output = scale_vol_pct(output, ex_pct);
 				*dst++ = output;
 				mixprev[6] = output;
 			}
@@ -537,6 +559,8 @@ void nesmain() {
 	MMC5SoundInstall();
 	VRC7SoundInstall();
 
+	IPC_APU_VOL = 100;
+	IPC_EXSOUND_VOL = 100;
 	resetAPU();
 	NESVolume(0);
 	

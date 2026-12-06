@@ -429,6 +429,12 @@ struct menu_unit menu_config = {
 	.item = menu_config_items,
 };
 
+struct menu_unit menu_sound = {
+	.top = "Sound",
+	.subcnt = 0,
+	.start = menu_sound_start,
+};
+
 struct menu_item menu_setting_items[] = {
 	{
 		.name = "\rConfig",
@@ -439,8 +445,14 @@ struct menu_item menu_setting_items[] = {
 	{
 		.name = "\rShort-Cuts",
 		.type = 0,
-		.x = 1, .y = 11, .w = 10, .h = 3,
+		.x = 16, .y = 5, .w = 10, .h = 3,
 		.child = &menu_short_cut
+	},
+	{
+		.name = "\rSound",
+		.type = 0,
+		.x = 1, .y = 11, .w = 6, .h = 3,
+		.child = &menu_sound
 	},
 	{
 		.name = "\rSave nesDS.ini",
@@ -448,10 +460,17 @@ struct menu_item menu_setting_items[] = {
 		.x = 1, .y = 17, .w = 14, .h = 3,
 		.func = menu_saveini
 	},
+	{
+		.name = "\rSave rom.ini",
+		.type = 1,
+		.x = 17, .y = 17, .w = 12, .h = 3,
+		.func = menu_save_rom_ini
+	},
 };
 struct menu_unit menu_setting = {
 	.top = "Settings",
-	.subcnt = 3,
+	.subcnt = 5,
+	.start = menu_setting_start,
 	.item = menu_setting_items,
 };
 	
@@ -666,6 +685,10 @@ void check_button_group(int group)
 
 	for(i = 0; i < *bcnt; i++) {
 		if (type == 1 && last_menu == &menu_cheat && i == 3 && !cheat_load_enabled) {
+			bt++;
+			continue;
+		}
+		if (type == 1 && last_menu == &menu_setting && i == 4 && romfilename[0] == '\0') {
 			bt++;
 			continue;
 		}
