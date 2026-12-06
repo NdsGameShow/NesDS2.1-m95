@@ -41,6 +41,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Human-Readable Text `.cht` Format**: Saves and loads cheats in a readable text format (`ADDR:VAL:TYPE:STATE`), while retaining backward compatibility with legacy 1024-byte binary `.cht` files.
 * **Bug Fixes**: Fixed index shifting when deleting a cheat from the middle of the list, and ensured active cheats are cleared when switching ROMs.
 * **Custom Cheat Labels (up to 15 chars)**: Assign readable 15-character labels (`[0-9]`, `[a-z]`, space) to cheats via the `V/L` (Value/Label) toggle in the edit screen (`E`). Saved in the extended `ADDR:VAL:TYPE:STATE:LABEL` format while maintaining full backward compatibility with older text and binary `.cht` files.
+* **Dynamic `Load From File` Button State**: Checks for an existing `.cht` file when opening `Menu > Cheat`. If no `.cht` file exists for the current ROM, `Load From File` is grayed out and touch-disabled, and automatically turns white (enabled) as soon as a cheat file is saved via `Save To File`.
 
 ### 7. Display, Transition & Audio Stability
 * **Clean First-Boot Defaults**: Properly initializes `Blend: None` and `Render Type: SP-Perframe` even without an existing `nesDS.ini`.
@@ -101,6 +102,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **テキスト形式の `.cht` 対応**: テキストエディタ等で編集しやすい形式（`ADDR:VAL:TYPE:STATE`）での保存・読み込みに対応しました（従来の1024バイトバイナリ `.cht` の読み込み互換性も維持）。
 * **バグ修正**: リスト途中削除時のインデックスずれ修正、および別 ROM 読み込み時のチート自動クリアに対応しました。
 * **チートコードのカスタムラベル表記（最大15文字）**: 編集画面（`E`）の `V/L`（Value / Label）切り替えから、各チートに最大15文字のラベル（`[0-9]`, `[a-z]`, スペース）を設定できます。拡張形式（`ADDR:VAL:TYPE:STATE:LABEL`）で保存され、従来のテキスト形式およびバイナリ形式の `.cht` ファイルとの後方互換性も維持しています。
+* **`Load From File` ボタンの動的有効化・グレーアウト表示**: `Menu > Cheat` を開いた際に現在の ROM に対応する `.cht` ファイルの有無を確認し、存在しない場合は `Load From File` の枠と文字を灰色にしてタッチ操作を無効化します。`Save To File` でチートファイルを保存した直後に自動的に白色（タッチ有効）へ切り替わります。
 
 ### 7. 描画・画面遷移・音声の安定化
 * **初回起動時の描画設定初期化**: `nesDS.ini` が存在しない初回起動時でも `Blend: None` や `Render Type: SP-Perframe` が正しく適用されます。
