@@ -15,6 +15,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 
 ### 2. Additional Mappers & Expansion Audio
 * **Namco 163 (Mapper 19) Expansion Audio & Nametable Fix**: Added fixed-point 8-channel Namco 163 wavetable audio on ARM7 (`s_n163.c`) and fixed CHR-ROM nametable mapping (`$C000-$DFFF`), restoring full BGM and graphics in *PAC-MAN Championship Edition*, *Digital Devil Story: Megami Tensei II*, *Erika to Satoru no Yume Bouken*, etc.
+  * *Known Technical Limitation (Mapper 19 / PAC-MAN Championship Edition)*: On real Nintendo DS hardware (ARM9 67MHz), brief audio and video micro-stutters (1–2 frames) may occur immediately after the `READY?` prompt or during the miss animation due to heavy single-frame register/bank updates exceeding the 16.6ms VBlank window.
 * **iNES Mapper 185 & Mapper 89**: Added support for copy-protected CNROM titles (*Mighty Bomb Jack (J)*, *Ninja JaJaMaru-kun (J)*, *Ikki (J)*, *Portopia Renzoku Satsujin Jiken (J)*, *Raid on Bungeling Bay (J)*) and Sunsoft-2 (*Tenka no Goikenban: Mito Koumon (J)*).
 
 ### 3. Controls & Button Mapping
@@ -72,6 +73,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 
 ### 2. 追加マッパー・拡張音源対応
 * **Namco 163（Mapper 19）拡張音源＆ネームテーブル描画修正**: ARM7 固定小数点方式の Namco 163 波形メモリ音源（最大8ch）を新規実装し、CHR-ROM ネームテーブルマッピング（`$C000-$DFFF`）の不具合を修正しました（『パックマン チャンピオンシップ エディション』『デジタル・デビル物語 女神転生II』『えりかとさとるの夢冒険』等の BGM・描画を改善）。
+  * *既知の技術的制限（Mapper 19 / パックマン チャンピオンシップ エディション）*: DS実機（ARM9 67MHz）では、`READY?` 表示終了直後やミス演出時に1フレーム内のレジスタ・バンク更新が集中して16.6ms（VBlank周期）をわずかに超過するため、描画とBGMが一瞬（1〜2フレーム分）停止する現象が発生します。
 * **iNES Mapper 185・Mapper 89 対応**: コピーガード付き CNROM タイトル（『マイティボンジャック (J)』『忍者じゃじゃ丸くん (J)』『いっき (J)』『ポートピア連続殺人事件 (J)』『バンゲリングベイ (J)』）および Sunsoft-2（『天下のご意見番 水戸黄門 (J)』）に対応しました。
 
 ### 3. 操作性・ボタン配置の改善
