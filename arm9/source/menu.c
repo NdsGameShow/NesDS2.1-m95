@@ -259,6 +259,7 @@ struct menu_unit menu_cheat = {
 	.top = "Cheat",
 	.subcnt = 4,
 	.item = menu_cheat_items,
+	.start = menu_cheat_start,
 };
 
 struct menu_unit menu_debug = {
@@ -664,6 +665,10 @@ void check_button_group(int group)
 	}
 
 	for(i = 0; i < *bcnt; i++) {
+		if (type == 1 && last_menu == &menu_cheat && i == 3 && !cheat_load_enabled) {
+			bt++;
+			continue;
+		}
 		if(last_x >= bt->x * 8 + 4 && last_x <= (bt->x + bt->w + 2) * 8 - 3 && last_y >= bt->y * 8 + 4 && last_y <= (bt->y + bt->h + 2) * 8 - 3 ) {
 			draw_button(bt->name, bt->x, bt->y, bt->w, bt->h, 0x1000);
 			lastbutton = bt;
@@ -757,6 +762,9 @@ void do_menu()
 			}
 
 			show_button_group(1);
+			if (last_menu == &menu_cheat) {
+				menu_cheat_refresh_load_btn();
+			}
 
 			menu_draw = 1;
 		}

@@ -97,10 +97,40 @@ void cheat_reset(void)
 	}
 }
 
+int cheat_file_exists(void)
+{
+	FILE *f;
+	char *dot;
+
+	if (!active_interface || romfilename[0] == '\0')
+		return 0;
+
+	enter_save_context();
+	dot = strrchr(romfilename, '.');
+	if (!dot) {
+		leave_save_context();
+		return 0;
+	}
+	romfileext = dot + 1;
+	romfileext[0] = 'c';
+	romfileext[1] = 'h';
+	romfileext[2] = 't';
+	romfileext[3] = 0;
+	f = fopen(romfilename, "rb");
+	if (f) {
+		fclose(f);
+		leave_save_context();
+		return 1;
+	}
+	leave_save_context();
+	return 0;
+}
+
 //load a cheat file (supports both human-readable text format and legacy 1024-byte binary).
 void load_cheat(void)
 {
 	FILE *f;
+	char *dot;
 	char buf[1025];
 	int len;
 	int is_legacy_binary = 0;
@@ -110,6 +140,13 @@ void load_cheat(void)
 
 	(void)Sound_pause();
 	enter_save_context();
+	dot = strrchr(romfilename, '.');
+	if (!dot) {
+		leave_save_context();
+		(void)Sound_resume();
+		return;
+	}
+	romfileext = dot + 1;
 	romfileext[0]='c';
 	romfileext[1]='h';
 	romfileext[2]='t';
@@ -227,12 +264,20 @@ void load_cheat(void)
 void save_cheat(void)
 {
 	FILE *f;
+	char *dot;
 	int i;
 
 	if(!active_interface) return;
 
 	(void)Sound_pause();
 	enter_save_context();
+	dot = strrchr(romfilename, '.');
+	if (!dot) {
+		leave_save_context();
+		(void)Sound_resume();
+		return;
+	}
+	romfileext = dot + 1;
 	romfileext[0]='c';
 	romfileext[1]='h';
 	romfileext[2]='t';

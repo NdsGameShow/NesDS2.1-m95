@@ -248,6 +248,10 @@ extern int cheatlist();
 extern int addcheat();
 extern void load_cheat(void);
 extern void save_cheat(void);
+extern int cheat_file_exists(void);
+extern int cheat_load_enabled;
+extern void menu_cheat_start(void);
+extern void menu_cheat_refresh_load_btn(void);
 
 //ips.c
 void load_ips(const char *name);

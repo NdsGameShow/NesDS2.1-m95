@@ -1015,13 +1015,36 @@ void menu_list_action(void)
 	cheatlist();
 }
 
+int cheat_load_enabled = 0;
+
+void menu_cheat_refresh_load_btn(void)
+{
+	int color = cheat_load_enabled ? 0 : 0x2000;
+	draw_button(menu_button[3].name,
+	            menu_button[3].x,
+	            menu_button[3].y,
+	            menu_button[3].w,
+	            menu_button[3].h,
+	            color);
+}
+
+void menu_cheat_start(void)
+{
+	cheat_load_enabled = cheat_file_exists();
+}
+
 void menu_cht_action(void)
 {
 	menu_stat = 3;
-	if (lastbutton_cnt & 1)
-		load_cheat();
-	else
+	if (lastbutton_cnt & 1) {
+		if (cheat_load_enabled) {
+			load_cheat();
+		}
+	} else {
 		save_cheat();
+		cheat_load_enabled = cheat_file_exists();
+		menu_cheat_refresh_load_btn();
+	}
 }
 
 void menu_debug_start(void)
