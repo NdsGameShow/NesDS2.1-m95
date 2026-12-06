@@ -492,6 +492,7 @@ int cheatlist()
 {
 	char *type[] = {"fix", "once", "once"};
 	int i;
+	int redraw = (menu_stat == 5);
 	static char state;
 	static char edit_mode;
 	static unsigned char editnum;
@@ -499,14 +500,13 @@ int cheatlist()
 	static unsigned char preval, pretype, predis;
 	static char prelabel[CHEAT_LABEL_LEN + 1];
 
-	if (menu_stat == 5) {
+	if (redraw) {
 		for (i = 4; i <= 24; i++) {
 			consoletext(64 * i, "                                ", 0);
 		}
 		menu_stat = 6;
-	}
 
-	for (i = 4; i < cheatcount + 4; i++) {
+		for (i = 4; i < cheatcount + 4; i++) {
 		int idx = i - 4;
 		unsigned char raw_type = cheatlistdata[idx].type;
 		unsigned char is_off = (raw_type & CHEAT_DISABLED) ? 1 : 0;
@@ -535,6 +535,7 @@ int cheatlist()
 			for (col = 0; col < 28; col++) {
 				map[row_base + col] = (map[row_base + col] & 0x0FFF) | color;
 			}
+		}
 		}
 	}
 
@@ -581,13 +582,15 @@ int cheatlist()
 				{64 * 21 + 42, "V/L"},
 				{-1, 0}
 			};
-			consoletext(64 * 20, "0x      0x          :           ", 0);
-			hex(64 * 20 + 4, preadd >> 8, 0);
-			hex(64 * 20 + 8, preadd >> 4, 0);
-			hex(64 * 20 + 12, preadd, 0);
-			hex(64 * 20 + 20, preval >> 4, 0);
-			hex(64 * 20 + 24, preval, 0);
-			consoletext(64 * 20 + 42, type[pretype], 0);
+			if (redraw) {
+				consoletext(64 * 20, "0x      0x          :           ", 0);
+				hex(64 * 20 + 4, preadd >> 8, 0);
+				hex(64 * 20 + 8, preadd >> 4, 0);
+				hex(64 * 20 + 12, preadd, 0);
+				hex(64 * 20 + 20, preval >> 4, 0);
+				hex(64 * 20 + 24, preval, 0);
+				consoletext(64 * 20 + 42, type[pretype], 0);
+			}
 			i = do_touchstrings(mytouch, 0);
 			if (touchstate == 4) {
 				if (i >= 0 && i <= 13)
@@ -672,17 +675,19 @@ int cheatlist()
 			if (cursor_pos < 0 || cursor_pos >= CHEAT_LABEL_LEN)
 				cursor_pos = 0;
 
-			consoletext(64 * 20, "                                ", 0);
-			consoletext(64 * 20, prelabel, 0);
-			// Draw 15-char underline guide on row 21 (cols 0..14)
-			consoletext(64 * 21, "---------------", 0x2000);
-			// Highlight currently selected character and its underline marker in yellow (0x1000)
-			{
-				u16 *map = (u16 *)SUB_BG;
-				int row_text = 32 * 20;
-				int row_line = 32 * 21;
-				map[row_text + cursor_pos] = (map[row_text + cursor_pos] & 0x0FFF) | 0x1000;
-				map[row_line + cursor_pos] = (map[row_line + cursor_pos] & 0x0FFF) | 0x1000;
+			if (redraw) {
+				consoletext(64 * 20, "                                ", 0);
+				consoletext(64 * 20, prelabel, 0);
+				// Draw 15-char underline guide on row 21 (cols 0..14)
+				consoletext(64 * 21, "---------------", 0x2000);
+				// Highlight currently selected character and its underline marker in yellow (0x1000)
+				{
+					u16 *map = (u16 *)SUB_BG;
+					int row_text = 32 * 20;
+					int row_line = 32 * 21;
+					map[row_text + cursor_pos] = (map[row_text + cursor_pos] & 0x0FFF) | 0x1000;
+					map[row_line + cursor_pos] = (map[row_line + cursor_pos] & 0x0FFF) | 0x1000;
+				}
 			}
 
 			i = do_touchstrings(labeltouch, 0);
