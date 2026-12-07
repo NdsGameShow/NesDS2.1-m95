@@ -17,7 +17,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Namco 163 (Mapper 19) Expansion Audio & Nametable Fix**: Added fixed-point 8-channel Namco 163 wavetable audio on ARM7 (`s_n163.c`) and fixed CHR-ROM nametable mapping (`$C000-$DFFF`), restoring full BGM and graphics in *PAC-MAN Championship Edition*, *Digital Devil Story: Megami Tensei II*, *Erika to Satoru no Yume Bouken*, etc.
   * *Rolling Thunder (J) (Mapper 19)*: Fixed IRQ counter timing and automatically enabled `SP-Pertile` (`SPLINE`) rendering to prevent black-screen hangs at game start/game over and fix status-bar life icon corruption.
   * *Known Technical Limitation (Mapper 19 / PAC-MAN Championship Edition)*: On real Nintendo DS hardware (ARM9 67MHz), brief audio and video micro-stutters (1–2 frames) may occur immediately after the `READY?` prompt or during the miss animation due to heavy single-frame register/bank updates exceeding the 16.6ms VBlank window.
-* **iNES Mapper 185 & Mapper 89**: Added support for copy-protected CNROM titles (*Mighty Bomb Jack (J)*, *Ninja JaJaMaru-kun (J)*, *Ikki (J)*, *Portopia Renzoku Satsujin Jiken (J)*, *Raid on Bungeling Bay (J)*) and Sunsoft-2 (*Tenka no Goikenban: Mito Koumon (J)*).
+* **iNES Mapper 185 & Mapper 89**: Added support for copy-protected CNROM titles (*Mighty Bomb Jack (J)*, *Ninja JaJaMaru-kun (J)*, *Portopia Renzoku Satsujin Jiken (J)*) and Sunsoft-2 (*Tenka no Goikenban: Mito Koumon (J)*).
 * **VRC7 (Mapper 85) & Expansion Audio Support**: Added support for VRC7 6-channel FM audio (*Lagrange Point*), Sunsoft 5B, MMC5, VRC6, and FDS expansion audio.
   * *General Expansion Audio Note*: Overall expansion audio mixing and timbre tuning across all supported expansion chips are not 100% cycle-accurate or perfectly tuned for every title; if needed, adjust `APU (Std)` / `ExSound` balance per game via `Menu > Settings > Sound` and `Save rom.ini`.
   * *Known Issue (Mapper 85 / Lagrange Point Audio on Real Hardware)*: Due to ARM7 real-time synthesis constraints on actual DS/DSi hardware, a faint periodic fluttering/patter noise may still be audible in *Lagrange Point* BGM.
@@ -86,7 +86,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Namco 163（Mapper 19）拡張音源＆ネームテーブル描画修正**: ARM7 固定小数点方式の Namco 163 波形メモリ音源（最大8ch）を新規実装し、CHR-ROM ネームテーブルマッピング（`$C000-$DFFF`）の不具合を修正しました（『パックマン チャンピオンシップ エディション』『デジタル・デビル物語 女神転生II』『えりかとさとるの夢冒険』等の BGM・描画を改善）。
   * *ローリングサンダー (J)（Mapper 19）対応*: ゲーム開始時・ゲームオーバー時の暗転ハングを防ぐ IRQ カウンタ制御の修正と、下段ステータスバーの残機アイコン表示崩れを防ぐ `SP-Pertile`（`SPLINE`）描画の自動有効化に対応しました。
   * *既知の技術的制限（Mapper 19 / パックマン チャンピオンシップ エディション）*: DS実機（ARM9 67MHz）では、`READY?` 表示終了直後やミス演出時に1フレーム内のレジスタ・バンク更新が集中して16.6ms（VBlank周期）をわずかに超過するため、描画とBGMが一瞬（1〜2フレーム分）停止する現象が発生します。
-* **iNES Mapper 185・Mapper 89 対応**: コピーガード付き CNROM タイトル（『マイティボンジャック (J)』『忍者じゃじゃ丸くん (J)』『いっき (J)』『ポートピア連続殺人事件 (J)』『バンゲリングベイ (J)』）および Sunsoft-2（『天下のご意見番 水戸黄門 (J)』）に対応しました。
+* **iNES Mapper 185・Mapper 89 対応**: コピーガード付き CNROM タイトル（『マイティボンジャック (J)』『忍者じゃじゃ丸くん (J)』『ポートピア連続殺人事件 (J)』）および Sunsoft-2（『天下のご意見番 水戸黄門 (J)』）に対応しました。
 * **VRC7（Mapper 85）等の拡張音源対応**: VRC7 6ch FM音源（『ラグランジュポイント』）、Sunsoft 5B、MMC5、VRC6、FDS の各拡張音源に対応しました。
   * *拡張音源全般に関する注記*: 本プロジェクトで追加した各拡張音源（VRC7 / Sunsoft 5B / MMC5 / VRC6 / FDS / Namco 163）は実機完全再現のチューニングには至っておらず、タイトルや再生環境によっては音色やバランスが完璧でない場合があります。必要に応じて `Menu > Settings > Sound` と `Save rom.ini` でゲームごとに調整してください。
   * *既知の不具合・制限事項（Mapper 85 / ラグランジュポイントの音声ノイズ）*: DS / DSi 実機の ARM7 処理制約により、『ラグランジュポイント』の BGM 再生中に微細な周期的ノイズ（パタパタ音）が残る場合があります。
