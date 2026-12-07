@@ -63,7 +63,8 @@ typedef struct {
 	Uint32 phase;
 	Uint32 dphase;
 	Int32  eg_val;       /* 0 (silent) .. 2048 (max) */
-	Int32  gain;         /* precomputed linear gain (0..256) */
+	Int32  gain;         /* target linear gain (0..256) */
+	Int32  cur_gain;     /* smoothed linear gain (0..256) */
 	Uint8  eg_mode;
 	Uint8  eg_type;
 	Uint8  ml;
@@ -98,17 +99,30 @@ typedef struct {
 
 static FAST_VRC7 vrc7;
 
+static inline Int32 interp_gain(Int32 eg_val, Int32 offset)
+{
+	Int32 fine = eg_val + (offset << 4);
+	Int32 idx, frac, g0, g1;
+	if (fine <= 0) return 0;
+	idx = fine >> 4;
+	if (idx >= 127) return gain128[127];
+	frac = fine & 15;
+	g0 = gain128[idx];
+	g1 = gain128[idx + 1];
+	return g0 + (((g1 - g0) * frac) >> 4);
+}
+
 static void update_slot_gain(int c)
 {
 	FAST_CH *ch = &vrc7.ch[c];
-	Int32 m_idx = (ch->mod.eg_val >> 4) - (ch->mod.tl << 1);
-	Int32 c_idx = (ch->car.eg_val >> 4) - (ch->vol * 6);
+	Int32 m_off = -(ch->mod.tl << 1);
+	Int32 c_off = -(ch->vol * 5) + ((ch->block <= 2) ? 14 : 0);
 
-	if (ch->mod.eg_mode == EG_OFF || m_idx <= 0) ch->mod.gain = 0;
-	else ch->mod.gain = gain128[(m_idx > 127) ? 127 : m_idx];
+	if (ch->mod.eg_mode == EG_OFF) ch->mod.gain = 0;
+	else ch->mod.gain = interp_gain(ch->mod.eg_val, m_off);
 
-	if (ch->car.eg_mode == EG_OFF || ch->vol >= 15 || c_idx <= 0) ch->car.gain = 0;
-	else ch->car.gain = gain128[(c_idx > 127) ? 127 : c_idx];
+	if (ch->car.eg_mode == EG_OFF || ch->vol >= 15) ch->car.gain = 0;
+	else ch->car.gain = interp_gain(ch->car.eg_val, c_off);
 }
 
 static void update_ch_params(int c)
@@ -254,6 +268,13 @@ static void step_slot_block(FAST_SLOT *s, Uint8 sus, Uint8 key_on)
 	}
 }
 
+static int vrc7_active = 0;
+
+int VRC7IsActive(void)
+{
+	return vrc7_active;
+}
+
 void VRC7SyncFromIPC(void)
 {
 	static Uint8 last_load_trig = 0;
@@ -282,18 +303,19 @@ void VRC7SyncFromIPC(void)
 		}
 		for (i = 0x20; i <= 0x25; i++) {
 			Uint8 v = shared[i];
+			if (v & 0x10) vrc7_active = 1;
 			if (v != vrc7.regs[i]) VRC7WriteReg((Uint8)i, v);
 		}
 		for (c = 0; c < 6; c++) {
 			Uint8 kt = shared[0x41 + c];
 			if (kt != vrc7.last_key_trig[c]) {
 				vrc7.last_key_trig[c] = kt;
+				vrc7_active = 1;
 				if (vrc7.ch[c].key_on) key_on_ch(c);
 			}
 		}
 	}
 
-	/* Step envelopes once per 128-sample block (~188Hz) for ultra-low CPU load */
 	for (c = 0; c < 6; c++) {
 		if (vrc7.ch[c].car.eg_mode != EG_OFF) {
 			step_slot_block(&vrc7.ch[c].mod, vrc7.ch[c].sus, vrc7.ch[c].key_on);
@@ -314,36 +336,45 @@ Int32 VRC7SoundRender(void)
 		Int32 c_wave;
 		Uint32 c_pg;
 
-		if (ch->car.gain <= 0) continue;
+		ch->car.cur_gain += (ch->car.gain - ch->car.cur_gain) >> 2;
+		if (ch->car.cur_gain <= 1 && ch->car.gain == 0) {
+			ch->car.cur_gain = 0;
+			ch->mod.cur_gain = 0;
+			continue;
+		}
+		ch->mod.cur_gain += (ch->mod.gain - ch->mod.cur_gain) >> 2;
 
-		if (ch->mod.gain > 0) {
-			Int32 fb = ch->mod.fb ? (ch->mod.fb_prev >> (10 - ch->mod.fb)) : 0;
+		if (ch->mod.cur_gain > 0) {
+			Int32 fb = ch->mod.fb ? (ch->mod.fb_prev >> (12 - ch->mod.fb)) : 0;
 			Uint32 m_pg;
 			Int32 m_wave;
-			ch->mod.phase += ch->mod.dphase;
+			ch->mod.phase += (ch->mod.dphase << 1);
 			m_pg = ((ch->mod.phase >> 9) + (Uint32)fb) & 511;
 			m_wave = sin512[m_pg];
 			if (ch->mod.wave && m_wave < 0) m_wave = 0;
-			mod_out = (m_wave * ch->mod.gain) >> 8;
+			mod_out = (m_wave * ch->mod.cur_gain) >> 8;
 			ch->mod.fb_prev = mod_out;
 		}
 
-		ch->car.phase += ch->car.dphase;
-		c_pg = ((ch->car.phase >> 9) + (Uint32)(mod_out >> 3)) & 511;
+		ch->car.phase += (ch->car.dphase << 1);
+		c_pg = ((ch->car.phase >> 9) + (Uint32)(mod_out >> 5)) & 511;
 		c_wave = sin512[c_pg];
 		if (ch->car.wave && c_wave < 0) c_wave = 0;
 
-		total += (c_wave * ch->car.gain) >> 5;
+		total += (c_wave * ch->car.cur_gain) >> 4;
 	}
 
-	total = total + (total >> 1);
-	if (total > 31000) total = 31000;
-	else if (total < -31000) total = -31000;
+	/* Soft-knee compression above +/-16384 to round off FM attack spikes without hard clipping */
+	if (total > 16384) total = 16384 + (((total - 16384) * 3) >> 3);
+	else if (total < -16384) total = -16384 + (((total + 16384) * 3) >> 3);
+	if (total > 26000) total = 26000;
+	else if (total < -26000) total = -26000;
 	return total;
 }
 
 void VRC7SoundReset(void)
 {
+	vrc7_active = 0;
 	static const Uint16 q128[128] = {
 		   0,  13,  25,  38,  50,  63,  75,  88, 100, 113, 126, 138, 151, 163, 175, 188,
 		 200, 212, 224, 237, 249, 261, 273, 285, 297, 309, 321, 333, 344, 356, 368, 379,

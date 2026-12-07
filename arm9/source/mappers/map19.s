@@ -6,6 +6,7 @@
 	.global exsound_state_ram
 	.global exchr_ram
 
+	.global map19_no_irq_boost
 	.struct mapperData
 counter:	.word 0
 reg0:		.byte 0
@@ -37,6 +38,9 @@ mapper19init:
 	str_ r0,scanlineHook
 
 	stmfd sp!,{r0-r2,lr}
+	mov r0,#0
+	str_ r0,counter
+	bl rp2A03SetIRQPin
 	mov r0,#0
 	ldr r1,=exsound_state_ram
 	mov r2,#256/4
@@ -94,11 +98,16 @@ write0:
 	mov r0,#0
 	strb_ r0,counter
 	strb_ r0,counter+1
+	ldr r2,=map19_no_irq_boost
+	ldrb r2,[r2]
+	tst r2,r2
+	bne 1f
 	ldr_ r1,counter
 	tst r1,#0x80000000
 	ldrne r2,=0x00D80000		@ 3スキャンライン分(114*3)先行補正
 	addne r1,r1,r2
 	strne_ r1,counter
+1:
 	mov r0,#0
 	b rp2A03SetIRQPin
 
@@ -377,7 +386,6 @@ hook:				;@ Counter is 15bit, enable is top bit.
 	bx lr
 
 hook_irq:
-	ldr r0,=0xFFFF0000			@ Saturate 15-bit counter at 0x7FFF with enable bit
 	str_ r0,counter
 	mov r0,#1
 	b rp2A03SetIRQPin
@@ -385,6 +393,9 @@ hook_irq:
 ;@----------------------------------------------------------------------------
 .section .bss
 .align 4
+map19_no_irq_boost:
+	.byte 0
+	.align 4
 exsound_state_ram:
 	.skip 256
 exchr_ram:

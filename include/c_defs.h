@@ -248,6 +248,7 @@ extern int nifi_menu();
 extern int do_cheat();
 extern int cheatlist();
 extern int addcheat();
+extern int VRC7IsActive(void);
 extern void load_cheat(void);
 extern void save_cheat(void);
 extern int cheat_file_exists(void);

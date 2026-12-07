@@ -112,9 +112,10 @@ static inline short soundconvert(short output, int sft)
 void restartsound(int ch) {
 	chan = ch;
 
-	u32 apu_vol = (IPC_MAPPER == 85) ? SOUND_VOL(0x10) : ((IPC_MAPPER == 19) ? SOUND_VOL(0x14) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x1C) : SOUND_VOL(0x3F)));
-	u32 noi_vol = (IPC_MAPPER == 85) ? SOUND_VOL(0x0C) : ((IPC_MAPPER == 19) ? SOUND_VOL(0x10) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x16) : SOUND_VOL(0x2F)));
-	u32 pcm_vol = (IPC_MAPPER == 85) ? SOUND_VOL(0x18) : ((IPC_MAPPER == 19) ? SOUND_VOL(0x28) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x38) : SOUND_VOL(0x7F)));
+	int vrc7_on = (IPC_MAPPER == 85 && VRC7IsActive());
+	u32 apu_vol = vrc7_on ? SOUND_VOL(0x16) : ((IPC_MAPPER == 19) ? SOUND_VOL(0x14) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x1C) : SOUND_VOL(0x3F)));
+	u32 noi_vol = vrc7_on ? SOUND_VOL(0x09) : ((IPC_MAPPER == 19) ? SOUND_VOL(0x0A) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x0E) : SOUND_VOL(0x1A)));
+	u32 pcm_vol = vrc7_on ? SOUND_VOL(0x12) : ((IPC_MAPPER == 19) ? SOUND_VOL(0x18) : ((IPC_MAPPER == 69 || IPC_MAPPER == 5) ? SOUND_VOL(0x22) : SOUND_VOL(0x44)));
 	SCHANNEL_CR(0)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(1)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
 	SCHANNEL_CR(2)=SCHANNEL_ENABLE|SOUND_REPEAT |apu_vol|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
@@ -172,17 +173,33 @@ static inline Int32 scale_vol_pct(Int32 sample, int pct) {
 }
 
 void mix(int chan) {
+	static int last_vrc7_on = 0;
 	int mapper = IPC_MAPPER;
+	int vrc7_on = (mapper == 85 && VRC7IsActive());
 	int apu_pct = (int)IPC_APU_VOL;
 	int ex_pct = (int)IPC_EXSOUND_VOL;
 	if (apu_pct < 0 || apu_pct > 200) apu_pct = 100;
 	if (ex_pct < 0 || ex_pct > 200) ex_pct = 100;
+	if (mapper == 85) { VRC7SyncFromIPC(); vrc7_on = VRC7IsActive(); }
+	if (vrc7_on != last_vrc7_on) {
+		last_vrc7_on = vrc7_on;
+		if (!APU_paused) {
+			u32 av = vrc7_on ? SOUND_VOL(0x16) : SOUND_VOL(0x3F);
+			u32 nv = vrc7_on ? SOUND_VOL(0x09) : SOUND_VOL(0x1A);
+			u32 pv = vrc7_on ? SOUND_VOL(0x12) : SOUND_VOL(0x44);
+			SCHANNEL_CR(0)=SCHANNEL_ENABLE|SOUND_REPEAT |av|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+			SCHANNEL_CR(1)=SCHANNEL_ENABLE|SOUND_REPEAT |av|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+			SCHANNEL_CR(2)=SCHANNEL_ENABLE|SOUND_REPEAT |av|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+			SCHANNEL_CR(3)=SCHANNEL_ENABLE|SOUND_REPEAT |nv|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+			SCHANNEL_CR(4)=SCHANNEL_ENABLE|SOUND_REPEAT |pv|SOUND_PAN(0x40)|SOUND_FORMAT_16BIT;
+		}
+	}
 	if(!APU_paused) {
 		int i;
 		s16 *dst = &buffer[chan*MIXBUFSIZE];
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundSquareRender1(), 6);
-			if (mapper == 85) output = (output * 3) >> 4;
+			if (vrc7_on) output = (output * 4) >> 4;
 			output = scale_vol_pct(output, apu_pct);
 			*dst++ = ((mixprev[0] + output) / 2);
 			mixprev[0] = output;
@@ -190,7 +207,7 @@ void mix(int chan) {
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundSquareRender2(), 6);
-			if (mapper == 85) output = (output * 3) >> 4;
+			if (vrc7_on) output = (output * 4) >> 4;
 			output = scale_vol_pct(output, apu_pct);
 			*dst++ = ((mixprev[1] + output) / 2);
 			mixprev[1] = output;
@@ -198,7 +215,7 @@ void mix(int chan) {
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundTriangleRender1(), 7);
-			if (mapper == 85) output = (output * 3) >> 4;
+			if (vrc7_on) output = (output * 4) >> 4;
 			output = scale_vol_pct(output, apu_pct);
 			*dst++ = ((mixprev[2] + output) / 2);
 			mixprev[2] = output;
@@ -206,7 +223,7 @@ void mix(int chan) {
 		dst+=MIXBUFSIZE;
 		for(i = 0; i < MIXBUFSIZE; i++) {
 			Int32 output = soundconvert(NESAPUSoundNoiseRender1(), 6);
-			if (mapper == 85) output = (output * 3) >> 4;
+			if (vrc7_on) output = (output * 4) >> 4;
 			output = scale_vol_pct(output, apu_pct);
 			output = ((mixprev[3] + output) / 2);
 			*dst++ = output;
@@ -290,15 +307,13 @@ void mix(int chan) {
 			}
 			dst += MIXBUFSIZE * 5;
 		} else if(mapper == 85) {
-			VRC7SyncFromIPC();
-			for(i = 0; i < MIXBUFSIZE; i++) {
-				Int32 output = VRC7SoundRender();
-				output = (mixprev[6] + output) >> 1;
-				if (output > 32767) output = 32767;
-				else if (output < -32768) output = -32768;
-				output = scale_vol_pct(output, ex_pct);
-				*dst++ = output;
-				mixprev[6] = output;
+			for(i = 0; i < MIXBUFSIZE; i += 2) {
+				Int32 raw = scale_vol_pct(VRC7SoundRender(), ex_pct);
+				Int32 cur = (mixprev[6] + raw) >> 1;
+				Int32 mid = (mixprev[6] + cur) >> 1;
+				*dst++ = mid;
+				*dst++ = cur;
+				mixprev[6] = cur;
 			}
 			dst += MIXBUFSIZE * 5;
 		} else {
@@ -379,11 +394,8 @@ void soundinterrupt(void)
 	chan^=1;
 	mix(chan);
 	if(REG_IF & IRQ_TIMER1) {
-		lidinterrupt();
-		chan = 1;
 		REG_IF = IRQ_TIMER1;
 	}
-
 }
 
 static unsigned char pcm_out = 0x3F;
@@ -494,6 +506,7 @@ void processSoundControl(void)
 }
 
 void resetAPU() {
+	VRC7SoundReset();
 	NESReset();
 	IPC_APUW = 0;
 	IPC_APUR = 0;

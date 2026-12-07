@@ -40,9 +40,9 @@ vrc7_data:
 	ldr r2,=exsound_state_ram
 	ldrb r4,[r2,r1]		;@ previous register value
 	strb r0,[r2,r1]
-	ldrb r3,[r2,#0x40]
-	add r3,r3,#1
-	strb r3,[r2,#0x40]
+	ldr r3,=ipc_region
+	add r3,r3,#4608
+	strb r0,[r3,r1]
 	cmp r1,#0x20
 	blt 1f
 	cmp r1,#0x25
@@ -62,13 +62,19 @@ vrc7_data:
 	add r12,r12,#1
 	strb r12,[r3,r4]
 1:
+	ldr r0,=ipc_region
+	add r0,r0,#4608
+	mov r1,#96
+	bl DC_FlushRange
+	ldr r2,=exsound_state_ram
+	ldrb r3,[r2,#0x40]
+	add r3,r3,#1
+	strb r3,[r2,#0x40]
 	ldr r4,=ipc_region
 	add r4,r4,#4608
-	strb r0,[r4,r1]
-	ldrb r3,[r2,#0x40]
 	strb r3,[r4,#0x40]
-	mov r0,r4
-	mov r1,#96
+	add r0,r4,#0x40
+	mov r1,#32
 	bl DC_FlushRange
 	ldmfd sp!,{r0-r4,r12,pc}
 ;@----------------------------------------------------------------------------

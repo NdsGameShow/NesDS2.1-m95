@@ -9,7 +9,9 @@ extern "C" {
 
 void VRC7SoundInstall(void);
 void VRC7SyncFromIPC(void);
+void VRC7SoundReset(void);
 Int32 VRC7SoundRender(void);
+int VRC7IsActive(void);
 
 #ifdef __cplusplus
 }

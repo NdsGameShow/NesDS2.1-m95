@@ -1227,10 +1227,11 @@ void menu_extra_fds(void)
 
 char nesdsini[1024];
 
-void menu_saveini(void)
+static void save_ini_internal(int is_rom_ini)
 {
 	extern int Sound_pause(void);
 	extern int Sound_resume(void);
+	char cur_dir[768];
 	int pos = 0;
 	int i, j, k;
 
@@ -1238,20 +1239,25 @@ void menu_saveini(void)
 
 	if (!active_interface) return;
 
-	if (!getcwd(inibuf, sizeof(inibuf)))
-		return;
+	if (!is_rom_ini) {
+		if (!getcwd(cur_dir, sizeof(cur_dir)))
+			return;
+		memcpy(inibuf, cur_dir, sizeof(inibuf));
+	}
 
 	(void)Sound_pause();
 
-	// StartIn
-	for (i = 0; i < strlen(inibuf); i++) {
-		if (inibuf[i] == '/')
-			break;
-	}
-	if (i >= strlen(inibuf))
-		i = 0;
+	if (!is_rom_ini) {
+		// StartIn (only written to nesDS.ini, never to per-game rom.ini)
+		for (i = 0; i < (int)strlen(cur_dir); i++) {
+			if (cur_dir[i] == '/')
+				break;
+		}
+		if (i >= (int)strlen(cur_dir))
+			i = 0;
 
-	ini_puts("nesDSrev2", "StartIn", inibuf + i, ininame);
+		ini_puts("nesDSrev2", "StartIn", cur_dir + i, ininame);
+	}
 
 	if (joyflags & B_A_SWAP)	i = 1;
 	else i = 0;
@@ -1308,6 +1314,11 @@ void menu_saveini(void)
 	(void)Sound_resume();
 }
 
+void menu_saveini(void)
+{
+	save_ini_internal(0);
+}
+
 void menu_setting_start(void)
 {
 	if (romfilename[0] == '\0') {
@@ -1335,7 +1346,7 @@ void menu_save_rom_ini(void)
 
 	memcpy(saved_ininame, ininame, sizeof(ininame));
 	snprintf(ininame, sizeof(ininame), "%s", romfilename);
-	menu_saveini();
+	save_ini_internal(1);
 	memcpy(ininame, saved_ininame, sizeof(ininame));
 	leave_save_context();
 	consoletext(64 * 22 + 2, "Saved rom.ini", 0);

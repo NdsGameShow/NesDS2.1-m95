@@ -681,6 +681,24 @@ int loadrom() {
 		apply_display_settings();
 	}
 
+	{
+		extern u8 map19_no_irq_boost;
+		map19_no_irq_boost = 0;
+	}
+
+	/* Enable SP-Pertile (SPLINE) and exact IRQ timing automatically for Rolling Thunder (PRGCRC 0x8A36) */
+	if (globals.mapperNr == 19 &&
+	    (debuginfo[PRGCRC] == 0x8A36U ||
+	     strstr(romfilename, "Rolling Thunder") != NULL ||
+	     strstr(romfilename, "ROLLING THUNDER") != NULL ||
+	     strstr(romfilename, "RollingThunder") != NULL ||
+	     strstr(romfilename, "rolling thunder") != NULL)) {
+		extern u8 map19_no_irq_boost;
+		map19_no_irq_boost = 1;
+		__emuflags = (__emuflags & ~SOFTRENDER) | SPLINE;
+		apply_display_settings();
+	}
+
 	/* Force Pure-Soft rendering (top screen) for Gimmick! (Mapper 69) */
 	if (globals.mapperNr == 69 &&
 	    (strstr(romfilename, "Gimmick") != NULL ||
@@ -1023,17 +1041,12 @@ static void load_ini_path(const char *key, const char *default_value, char *buff
 		snprintf(buffer, buffer_size, "%s", default_value);
 }
 
-static void set_default_config(void)
+static void reset_emulation_config(void)
 {
-	const char *app_path = NULL;
-	const char *colon = NULL;
-	const char *slash = NULL;
-	size_t directory_length;
+	u32 keep_diskbios = __emuflags & DISKBIOS;
 
 	rom_load_error = ROM_LOAD_ERROR_NONE;
-	diskbios_loaded = 0;
-	clear_fds_session();
-	__emuflags = NOFLICKER | AUTOSRAM;
+	__emuflags = NOFLICKER | AUTOSRAM | keep_diskbios;
 	joyflags &= ~(B_A_SWAP | L_R_DISABLE | AUTOFIRE);
 
 	ad_scale = DEFAULT_SCREEN_SCALE;
@@ -1051,6 +1064,20 @@ static void set_default_config(void)
 	__af_state = 0;
 	__af_start = ((autofire_fps >> 1) << 8) + (autofire_fps >> 1) + (autofire_fps & 1);
 	reset_shortcuts();
+
+}
+
+static void set_default_config(void)
+{
+	const char *app_path = NULL;
+	const char *colon = NULL;
+	const char *slash = NULL;
+	size_t directory_length;
+
+	diskbios_loaded = 0;
+	clear_fds_session();
+	__emuflags = NOFLICKER | AUTOSRAM;
+	reset_emulation_config();
 
 	memset(inibuf, 0, sizeof(inibuf));
 	if (argc > 0 && argv != NULL && argv[0] != NULL) {
@@ -1129,7 +1156,7 @@ static void reload_base_config(void)
 	long value;
 	int render, i;
 
-	set_default_config();
+	reset_emulation_config();
 	f = fopen(ininame, "rb");
 	if (f) {
 		fclose(f);
@@ -1256,6 +1283,18 @@ int bootext() {
 		if (candidate_bios[0] != '\0' && load_diskbios(candidate_bios)) {
 			strcpy(disksyspath, candidate_bios);
 			loaded_bios = 1;
+		}
+	}
+	// 2b. Search in standard TWiLight Menu++ / _nds emulator folders
+	if (!loaded_bios) {
+		const char *fallback_dirs[] = {"/_nds/twilightmenu/emulators/", "/_nds/"};
+		int d;
+		for (d = 0; d < 2 && !loaded_bios; d++) {
+			build_dir_filepath(candidate_bios, sizeof(candidate_bios), fallback_dirs[d], "disksys.rom");
+			if (candidate_bios[0] != '\0' && load_diskbios(candidate_bios)) {
+				strcpy(disksyspath, candidate_bios);
+				loaded_bios = 1;
+			}
 		}
 	}
 	// 3. Search in root directory (/disksys.rom) last
