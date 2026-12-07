@@ -15,9 +15,12 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 
 ### 2. Additional Mappers & Expansion Audio
 * **Namco 163 (Mapper 19) Expansion Audio & Nametable Fix**: Added fixed-point 8-channel Namco 163 wavetable audio on ARM7 (`s_n163.c`) and fixed CHR-ROM nametable mapping (`$C000-$DFFF`), restoring full BGM and graphics in *PAC-MAN Championship Edition*, *Digital Devil Story: Megami Tensei II*, *Erika to Satoru no Yume Bouken*, etc.
+  * *Rolling Thunder (J) (Mapper 19)*: Fixed IRQ counter timing and automatically enabled `SP-Pertile` (`SPLINE`) rendering to prevent black-screen hangs at game start/game over and fix status-bar life icon corruption.
   * *Known Technical Limitation (Mapper 19 / PAC-MAN Championship Edition)*: On real Nintendo DS hardware (ARM9 67MHz), brief audio and video micro-stutters (1–2 frames) may occur immediately after the `READY?` prompt or during the miss animation due to heavy single-frame register/bank updates exceeding the 16.6ms VBlank window.
 * **iNES Mapper 185 & Mapper 89**: Added support for copy-protected CNROM titles (*Mighty Bomb Jack (J)*, *Ninja JaJaMaru-kun (J)*, *Ikki (J)*, *Portopia Renzoku Satsujin Jiken (J)*, *Raid on Bungeling Bay (J)*) and Sunsoft-2 (*Tenka no Goikenban: Mito Koumon (J)*).
 * **VRC7 (Mapper 85) & Expansion Audio Support**: Added support for VRC7 6-channel FM audio (*Lagrange Point*), Sunsoft 5B, MMC5, VRC6, and FDS expansion audio.
+  * *General Expansion Audio Note*: Overall expansion audio mixing and timbre tuning across all supported expansion chips are not 100% cycle-accurate or perfectly tuned for every title; if needed, adjust `APU (Std)` / `ExSound` balance per game via `Menu > Settings > Sound` and `Save rom.ini`.
+  * *Known Issue (Mapper 85 / Lagrange Point Audio on Real Hardware)*: Due to ARM7 real-time synthesis constraints on actual DS/DSi hardware, a faint periodic fluttering/patter noise may still be audible in *Lagrange Point* BGM.
 * **Standard / Expansion Audio Balance (`Menu > Settings > Sound`)**: Independently adjust `APU (Std)` and `ExSound` volume from `0%` to `100%` in `10%` steps (default `100%` = optimal mapper baseline). Lowering one side (e.g., `APU 70%` / `ExSound 100%`) cleanly shifts the mix balance without digital clipping.
   * *Important Note (APU-only Titles)*: Standard APU-only games have no expansion audio, so lowering `APU (Std)` below `100%` simply reduces the overall game volume. Keep `nesDS.ini` at the default `100%` and use this adjustment primarily via per-game `Save rom.ini` for expansion-audio mappers (such as Mapper 85, 19, 69, 5, 24/26, 20) where balancing standard and expansion channels is needed.
 * **Per-Game `.ini` Configuration (`Save rom.ini`)**: Added `Save rom.ini` in `Menu > Settings` to save all current settings (display, controls, shortcuts, and audio balance) to `<romname>.ini` in the same directory as `.sav`. On ROM load, `nesDS.ini` (or defaults) is loaded first and automatically overridden by `<romname>.ini` if present.
@@ -30,9 +33,11 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 ### 4. Search & Save Path Priority (`nesDS.ini` & `disksys.rom`)
 * **App-Directory First**: `nesDS.ini` is searched and newly created in the **same directory as `nesDS.nds`** first, keeping the SD card root clean.
 * **`disksys.rom` Search Order**:
-  1. ROM directory specified by `StartIn` in `nesDS.ini`
-  2. Directory containing `nesDS.nds`
-  3. SD card root (`/disksys.rom`)
+  1. Directory containing `nesDS.nds`
+  2. ROM directory specified by `StartIn` in `nesDS.ini`
+  3. Standard TWiLight Menu++ / `_nds` folders (`/_nds/twilightmenu/emulators/disksys.rom`, `/_nds/disksys.rom`)
+  4. SD card root (`/disksys.rom`)
+* **`StartIn` Persistence Across ROM Loads & `rom.ini`**: `StartIn` is initialized from the `nesDS.nds` directory (or `nesDS.ini` on boot) and preserved when switching ROMs via `Load ROM`; per-game `Save rom.ini` omits `StartIn` so individual game configs never override your browser folder.
 * **Empty `StartIn` Directory Fix**: Opening an empty `StartIn` folder (`<..>` only) no longer bounces back to the parent directory.
 
 ### 5. FDS (Famicom Disk System) Safety Guards
@@ -79,9 +84,12 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 
 ### 2. 追加マッパー・拡張音源対応
 * **Namco 163（Mapper 19）拡張音源＆ネームテーブル描画修正**: ARM7 固定小数点方式の Namco 163 波形メモリ音源（最大8ch）を新規実装し、CHR-ROM ネームテーブルマッピング（`$C000-$DFFF`）の不具合を修正しました（『パックマン チャンピオンシップ エディション』『デジタル・デビル物語 女神転生II』『えりかとさとるの夢冒険』等の BGM・描画を改善）。
+  * *ローリングサンダー (J)（Mapper 19）対応*: ゲーム開始時・ゲームオーバー時の暗転ハングを防ぐ IRQ カウンタ制御の修正と、下段ステータスバーの残機アイコン表示崩れを防ぐ `SP-Pertile`（`SPLINE`）描画の自動有効化に対応しました。
   * *既知の技術的制限（Mapper 19 / パックマン チャンピオンシップ エディション）*: DS実機（ARM9 67MHz）では、`READY?` 表示終了直後やミス演出時に1フレーム内のレジスタ・バンク更新が集中して16.6ms（VBlank周期）をわずかに超過するため、描画とBGMが一瞬（1〜2フレーム分）停止する現象が発生します。
 * **iNES Mapper 185・Mapper 89 対応**: コピーガード付き CNROM タイトル（『マイティボンジャック (J)』『忍者じゃじゃ丸くん (J)』『いっき (J)』『ポートピア連続殺人事件 (J)』『バンゲリングベイ (J)』）および Sunsoft-2（『天下のご意見番 水戸黄門 (J)』）に対応しました。
 * **VRC7（Mapper 85）等の拡張音源対応**: VRC7 6ch FM音源（『ラグランジュポイント』）、Sunsoft 5B、MMC5、VRC6、FDS の各拡張音源に対応しました。
+  * *拡張音源全般に関する注記*: 本プロジェクトで追加した各拡張音源（VRC7 / Sunsoft 5B / MMC5 / VRC6 / FDS / Namco 163）は実機完全再現のチューニングには至っておらず、タイトルや再生環境によっては音色やバランスが完璧でない場合があります。必要に応じて `Menu > Settings > Sound` と `Save rom.ini` でゲームごとに調整してください。
+  * *既知の不具合・制限事項（Mapper 85 / ラグランジュポイントの音声ノイズ）*: DS / DSi 実機の ARM7 処理制約により、『ラグランジュポイント』の BGM 再生中に微細な周期的ノイズ（パタパタ音）が残る場合があります。
 * **標準音源・拡張音源バランス調整（`Menu > Settings > Sound`）**: 標準音源（`APU (Std)`）と拡張音源（`ExSound`）の音量をそれぞれ `0%`〜`100%`（`10%` 刻み、デフォルト `100%`＝各マッパー最適基準値）で個別調整できます。片方を `100%` のままもう片方を下げることで、デジタル音割れを起こさずに相対バランスを自由に調整できます。
   * *使用上の注意（標準 APU のみのソフトについて）*: 拡張音源を使わない通常のファミコンソフトでは `APU (Std)` を `100%` 未満にすると単に全体の音量が小さくなるだけのため、グローバル設定（`nesDS.ini`）はデフォルトの `100%` のまま維持してください。本機能は、**拡張音源搭載マッパー（Mapper 85 / 19 / 69 / 5 / 24・26 / 20 等）のゲームに対して `Save rom.ini` で個別設定を保存する用途**での使用を前提としています。
 * **ゲーム個別 `.ini` 設定（`Save rom.ini`）**: `Menu > Settings` に `Save rom.ini` を追加しました。現在の設定（描画モード・キー割り当て・ショートカット・音量バランス）を `.sav` と同じ階層の `ゲーム名.ini` に保存でき、ROM 起動時や切り替え時に `nesDS.ini`（またはデフォルト設定）をベースとして自動的に上書き読み込みされます。
@@ -94,9 +102,11 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 ### 4. 設定ファイル (`nesDS.ini`) と FDS BIOS (`disksys.rom`) の検索・保存優先順位
 * **アプリディレクトリ優先の検索・保存**: `nesDS.ini` を SD カードのルート直下ではなく、**`nesDS.nds` と同じフォルダ** から最優先で読み込み・新規作成します。
 * **`disksys.rom` の検索順序**:
-  1. `nesDS.ini` の `StartIn` で指定された ROM フォルダ
-  2. `nesDS.nds` と同じフォルダ
-  3. ルート直下 (`/disksys.rom`)
+  1. `nesDS.nds` と同じフォルダ
+  2. `nesDS.ini` の `StartIn` で指定された ROM フォルダ
+  3. TWiLight Menu++ / `_nds` 標準フォルダ（`/_nds/twilightmenu/emulators/disksys.rom`、`/_nds/disksys.rom`）
+  4. ルート直下 (`/disksys.rom`)
+* **`Load ROM` 時および `rom.ini` での `StartIn` 保持**: `StartIn` は起動時の初期値（`nesDS.nds` の階層）または `nesDS.ini` の読み込み値のみを保持し、`Load ROM` での切り替え時や個別 `Save rom.ini` の保存・読み込みでは変更・書き出しを行いません。
 * **空の `StartIn` ディレクトリ維持**: ROM が入っていない空フォルダ（`<..>` のみ）を `StartIn` に指定した場合に親ディレクトリへ戻ってしまう不具合を修正しました。
 
 ### 5. FDS（ディスクシステム）の安全性強化
