@@ -14,6 +14,7 @@ typedef struct {
 	Int32 cycles;
 
 	Uint32 spd;
+	Uint32 inv_period;
 
 	Uint8 regs[3];
 	Uint8 update;
@@ -26,6 +27,7 @@ typedef struct {
 	Int32 cycles;
 
 	Uint32 spd;
+	Uint32 inv_period;
 	Uint32 output;
 
 	Uint8 regs[3];
@@ -46,6 +48,20 @@ typedef struct {
 
 static VRC6SOUND vrc6s;
 
+static inline Uint32 vrc6_calc_advance(Int32 *cycles, Uint32 spd, Uint32 inv_period)
+{
+	Uint32 debt = (Uint32)(-(*cycles));
+	Uint32 ticks = debt >> CPS_SHIFT;
+	Uint32 adv = (ticks * inv_period) >> 24;
+	*cycles += (Int32)(adv * spd);
+	while (*cycles < 0)
+	{
+		*cycles += (Int32)spd;
+		adv++;
+	}
+	return adv;
+}
+
 static Int32 VRC6SoundSquareRender(VRC6_SQUARE *ch)
 {
 	Uint32 output;
@@ -53,7 +69,9 @@ static Int32 VRC6SoundSquareRender(VRC6_SQUARE *ch)
 	{
 		if (ch->update & (2 | 4))
 		{
-			ch->spd = (((ch->regs[2] & 0x0F) << 8) + ch->regs[1] + 0) << CPS_SHIFT;
+			Uint32 period = ((ch->regs[2] & 0x0F) << 8) + ch->regs[1];
+			ch->spd = period << CPS_SHIFT;
+			ch->inv_period = period ? (0x1000000U / period) : 0U;
 		}
 		ch->update = 0;
 	}
@@ -61,12 +79,10 @@ static Int32 VRC6SoundSquareRender(VRC6_SQUARE *ch)
 	if (!ch->spd) return 0;
 
 	ch->cycles -= ch->cps;
-	while (ch->cycles < 0)
+	if (ch->cycles < 0)
 	{
-		ch->cycles += ch->spd;
-		ch->adr++;
+		ch->adr = (Uint8)((ch->adr + vrc6_calc_advance(&ch->cycles, ch->spd, ch->inv_period)) & 0x0F);
 	}
-	ch->adr &= 0xF;
 
 	if (ch->mute || !(ch->regs[2] & 0x80)) return 0;
 
@@ -90,7 +106,9 @@ static Int32 VRC6SoundSawRender(VRC6_SAW *ch)
 	{
 		if (ch->update & (2 | 4))
 		{
-			ch->spd = (((ch->regs[2] & 0x0F) << 8) + ch->regs[1] + 0) << CPS_SHIFT;
+			Uint32 period = ((ch->regs[2] & 0x0F) << 8) + ch->regs[1];
+			ch->spd = period << CPS_SHIFT;
+			ch->inv_period = period ? (0x1000000U / period) : 0U;
 		}
 		ch->update = 0;
 	}
@@ -98,14 +116,24 @@ static Int32 VRC6SoundSawRender(VRC6_SAW *ch)
 	if (!ch->spd) return 0;
 
 	ch->cycles -= ch->cps;
-	while (ch->cycles < 0)
+	if (ch->cycles < 0)
 	{
-		ch->cycles += ch->spd;
-		ch->output += (ch->regs[0] & 0x3F);
-		if (7 == ++ch->adr)
+		Uint32 adv = vrc6_calc_advance(&ch->cycles, ch->spd, ch->inv_period);
+		Uint32 step = ch->regs[0] & 0x3F;
+		if (adv >= 7)
 		{
-			ch->adr = 0;
-			ch->output = 0;
+			Uint32 q = (adv * 0x2492493ULL) >> 32;
+			adv -= q * 7U;
+			while (adv >= 7U) adv -= 7U;
+		}
+		while (adv--)
+		{
+			ch->output += step;
+			if (7 == ++ch->adr)
+			{
+				ch->adr = 0;
+				ch->output = 0;
+			}
 		}
 	}
 
