@@ -12,10 +12,12 @@ typedef struct {
 	Int8   wave[0x100];        /* Unpacked 256 4-bit samples (-8..+7) */
 	Uint32 phase[8];           /* Fixed-point 16.16 sample position within waveform */
 	Uint32 step[8];            /* Precomputed 16.16 phase step per output sample */
+	Uint32 inv_len[8];         /* Precomputed 24-bit reciprocal for fast modulo */
 	Uint16 wave_len[8];        /* Waveform length (4..256) */
 	Uint8  wave_addr[8];       /* Start nibble offset (0..255) */
 	Uint8  vol[8];             /* Channel volume (0..15) */
 	Uint32 audio_freq;         /* Output sample rate (e.g. 24064 Hz) */
+	Int32  mix_scale;          /* Precomputed 8.8 output gain scale */
 	Uint8  addr;               /* Current internal RAM address (0..0x7F) */
 	Uint8  auto_inc;           /* Auto-increment flag (bit 7 of $F800) */
 	Uint8  num_ch;             /* Active channels (1..8) */
@@ -31,6 +33,7 @@ static void N163UpdateChannels(void)
 	Uint32 denom = nch * afreq;
 
 	n163s.num_ch = (Uint8)nch;
+	n163s.mix_scale = (nch > 1) ? (Int32)((7U * 256U) / (nch + 2U)) : 256;
 
 	for (i = 0; i < 8; i++) {
 		int base = 0x40 + i * 8;
@@ -40,6 +43,7 @@ static void N163UpdateChannels(void)
 		Uint16 len = (Uint16)(256 - (n163s.ram[base + 4] & 0xFC));
 
 		n163s.wave_len[i]  = len;
+		n163s.inv_len[i]   = len ? (0x1000000U / (Uint32)len) : 0U;
 		n163s.wave_addr[i] = n163s.ram[base + 6];
 		n163s.vol[i]       = n163s.ram[base + 7] & 0x0F;
 
@@ -106,7 +110,9 @@ Int32 N163SoundRender(void)
 		n163s.phase[i] += n163s.step[i];
 		pos = n163s.phase[i] >> 16;
 		if (pos >= len) {
-			pos %= len;
+			Uint32 q = (pos * n163s.inv_len[i]) >> 24;
+			pos -= q * len;
+			while (pos >= len) pos -= len;
 			n163s.phase[i] = (pos << 16) | (n163s.phase[i] & 0xFFFF);
 		}
 
@@ -115,7 +121,7 @@ Int32 N163SoundRender(void)
 	}
 
 	if (n163s.num_ch > 1)
-		accum = (accum * 7) / (n163s.num_ch + 2);
+		accum = (accum * n163s.mix_scale) >> 8;
 
 	return accum;
 }
@@ -130,11 +136,13 @@ static void __fastcall N163SoundReset(void)
 	for (i = 0; i < 8; i++) {
 		n163s.phase[i] = 0;
 		n163s.step[i] = 0;
+		n163s.inv_len[i] = 0;
 		n163s.wave_len[i] = 0;
 		n163s.wave_addr[i] = 0;
 		n163s.vol[i] = 0;
 	}
 	n163s.audio_freq = freq;
+	n163s.mix_scale = 256;
 	n163s.addr = 0;
 	n163s.auto_inc = 0;
 	n163s.num_ch = 1;
