@@ -327,6 +327,10 @@ void play() {
 
 		if (!(__emuflags & PALTIMING && global_playcount == 6)) {
 			EMU_Run(); //run a frame
+			{
+				extern void flush_raw_pcm_cache(void);
+				flush_raw_pcm_cache();
+			}
 			framecount++;
 			if(framecount > 8) {	//save state every 9th frame
 				framecount -= 9;

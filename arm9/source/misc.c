@@ -47,6 +47,21 @@ void writeAPU(u32 val,u32 addr)
 		unsigned char *out = IPC_PCMDATA;
 		out[__scanline] = val | 0x80;
 		*(IPC_APUWRITE + (addr & 0xFF)) = 0x100 | val;
+		{
+			extern volatile int raw_pcm_dirty;
+			raw_pcm_dirty = 1;
+		}
+	}
+}
+
+volatile int raw_pcm_dirty = 0;
+volatile int save_io_error = 0;
+
+void flush_raw_pcm_cache(void)
+{
+	if (raw_pcm_dirty) {
+		raw_pcm_dirty = 0;
+		DC_FlushRange(IPC_PCMDATA, 512);
 	}
 }
 
@@ -258,12 +273,17 @@ void save_sram() {
 	romfileext[3] = 0;
 	f = fopen(romfilename, "wb");
 	if (f) {
-		if (fwrite((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000) {
+		int ok = (fwrite((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000);
+		if (fflush(f) != 0) ok = 0;
+		if (fclose(f) != 0) ok = 0;
+		if (ok) {
 			memcpy(last_saved_sram, (u8 *)CART_SRAM, 0x2000);
 			sram_cache_valid = 1;
+		} else {
+			save_io_error = 1;
 		}
-		fflush(f);
-		fclose(f);
+	} else {
+		save_io_error = 1;
 	}
 	leave_save_context();
 	if (!was_paused) (void)Sound_resume();
@@ -349,11 +369,18 @@ void write_savestate(int num) {
 	savestate((u32)p);
 	f = fopen(romfilename,"wb");
 	if (f) {
-		fwrite(p, 1, SAVESTATESIZE, f);
-		fwrite(SAVESTATE_MAGIC, 1, SAVESTATE_MAGIC_LEN, f);
-		fflush(f);
-		fclose(f);
-		recorder_reset();
+		int ok = 1;
+		if (fwrite(p, 1, SAVESTATESIZE, f) != SAVESTATESIZE) ok = 0;
+		if (ok && fwrite(SAVESTATE_MAGIC, 1, SAVESTATE_MAGIC_LEN, f) != SAVESTATE_MAGIC_LEN) ok = 0;
+		if (fflush(f) != 0) ok = 0;
+		if (fclose(f) != 0) ok = 0;
+		if (ok) {
+			recorder_reset();
+		} else {
+			save_io_error = 1;
+		}
+	} else {
+		save_io_error = 1;
 	}
 	leave_save_context();
 	(void)Sound_resume();

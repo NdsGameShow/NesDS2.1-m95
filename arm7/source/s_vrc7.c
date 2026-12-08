@@ -101,7 +101,7 @@ static FAST_VRC7 vrc7;
 
 static inline Int32 interp_gain(Int32 eg_val, Int32 offset)
 {
-	Int32 fine = eg_val + (offset << 4);
+	Int32 fine = eg_val + (offset * 16);
 	Int32 idx, frac, g0, g1;
 	if (fine <= 0) return 0;
 	idx = fine >> 4;

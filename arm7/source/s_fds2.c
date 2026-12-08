@@ -94,8 +94,8 @@ static Int32 FDSSoundOperatorRender(FDS_FMOP *op)
 static Int32 __fastcall FDSSoundRender(void)
 {	
 	fdssound.op[1].input = 0;
-	fdssound.op[0].input = FDSSoundOperatorRender(&fdssound.op[1]) << (3 - fdssound.op[1].lvl);
-	return FDSSoundOperatorRender(&fdssound.op[0]) << (3 - fdssound.op[0].lvl);
+	fdssound.op[0].input = FDSSoundOperatorRender(&fdssound.op[1]) * (1 << (3 - fdssound.op[1].lvl));
+	return FDSSoundOperatorRender(&fdssound.op[0]) * (1 << (3 - fdssound.op[0].lvl));
 }
 
 Int32 FDSSoundRender2(void)
