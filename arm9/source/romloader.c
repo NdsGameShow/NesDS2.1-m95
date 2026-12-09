@@ -197,10 +197,171 @@ static int make_fds_image_path(const char *filename, char *path, size_t path_siz
 	return length >= 0 && (size_t)length < path_size;
 }
 
+static u32 fds_initial_crc = 0;
+static u32 fds_last_saved_crc = 0;
+static int fds_crc_valid = 0;
+
+static u32 fds_compute_image_crc(void)
+{
+	u32 crc = 2166136261u;
+	size_t i;
+	for (i = 0; i < fds_image_data_size; i++) {
+		crc ^= (u32)globals.romBase[i];
+		crc *= 16777619u;
+	}
+	return crc;
+}
+
+void fds_mark_clean_baseline(void)
+{
+	if (!fds_image_loaded || globals.mapperNr != 20 || globals.romBase == NULL || fds_image_data_size == 0) {
+		fds_crc_valid = 0;
+		return;
+	}
+	fds_initial_crc = fds_compute_image_crc();
+	fds_last_saved_crc = fds_initial_crc;
+	fds_crc_valid = 1;
+}
+
 static int fds_disk_has_writes(void)
 {
 	return fds_image_data_size <= FDS_DIRTY_BUFFER_SIZE &&
 		memchr(NES_DISK, 0xff, fds_image_data_size) != NULL;
+}
+
+int fds_has_dirty_writes(void)
+{
+	u32 cur;
+	if (!diskbios_loaded || (__emuflags & DISKBIOS) == 0 ||
+		!fds_image_loaded || globals.mapperNr != 20 ||
+		globals.romBase == NULL || fds_image_data_size == 0 ||
+		fds_image_data_size > FDS_DIRTY_BUFFER_SIZE)
+		return 0;
+	cur = fds_compute_image_crc();
+	if (!fds_crc_valid) {
+		fds_initial_crc = cur;
+		fds_last_saved_crc = cur;
+		fds_crc_valid = 1;
+		return 0;
+	}
+	if (cur == fds_last_saved_crc)
+		return 0;
+	return 1;
+}
+
+int fds_load_diff_from_file(FILE *file)
+{
+	char magic[8];
+	u32 saved_size = 0;
+	u32 count = 0;
+	u32 i;
+
+	if (file == NULL || !fds_image_loaded || globals.mapperNr != 20 ||
+		globals.romBase == NULL || fds_image_data_size == 0 ||
+		fds_image_data_size > FDS_DIRTY_BUFFER_SIZE)
+		return 0;
+
+	if (fread(magic, 1, 8, file) != 8 || memcmp(magic, "FDSDIF01", 8) != 0) {
+		fds_mark_clean_baseline();
+		return 0;
+	}
+	if (fread(&saved_size, sizeof(u32), 1, file) != 1 || saved_size != (u32)fds_image_data_size) {
+		fds_mark_clean_baseline();
+		return 0;
+	}
+	if (fread(&count, sizeof(u32), 1, file) != 1 || count > (u32)fds_image_data_size) {
+		fds_mark_clean_baseline();
+		return 0;
+	}
+
+	for (i = 0; i < count; i++) {
+		u32 offset = 0;
+		u8 val = 0;
+		if (fread(&offset, sizeof(u32), 1, file) != 1 || fread(&val, 1, 1, file) != 1) {
+			fds_mark_clean_baseline();
+			return 0;
+		}
+		if (offset < (u32)fds_image_data_size) {
+			globals.romBase[offset] = val;
+			NES_DISK[offset] = 0xff;
+		}
+	}
+	fds_last_saved_crc = fds_compute_image_crc();
+	fds_crc_valid = 1;
+	return 1;
+}
+
+int fds_save_diff_to_file(FILE *file)
+{
+	u32 count = 0;
+	u32 saved_size;
+	size_t i;
+	FILE *orig = NULL;
+	u8 *orig_buf = NULL;
+
+	if (file == NULL || !fds_has_dirty_writes())
+		return 0;
+
+	if (fds_image_path[0] != '\0' && (size_t)(freemem_end - freemem_start) >= fds_image_data_size + 16) {
+		orig = fopen(fds_image_path, "rb");
+		if (orig != NULL) {
+			orig_buf = (u8 *)freemem_start;
+			if (fds_image_has_header && fseek(orig, FDS_HEADER_SIZE, SEEK_SET) != 0)
+				orig_buf = NULL;
+			if (orig_buf != NULL && fread(orig_buf, 1, fds_image_data_size, orig) != fds_image_data_size)
+				orig_buf = NULL;
+			fclose(orig);
+		}
+	}
+
+	if (orig_buf != NULL) {
+		for (i = 0; i < fds_image_data_size; i++) {
+			if (globals.romBase[i] != orig_buf[i])
+				count++;
+		}
+	} else {
+		for (i = 0; i < fds_image_data_size; i++) {
+			if (NES_DISK[i] == 0xff)
+				count++;
+		}
+	}
+
+	if (count == 0) {
+		fds_last_saved_crc = fds_compute_image_crc();
+		fds_crc_valid = 1;
+		return 0;
+	}
+
+	saved_size = (u32)fds_image_data_size;
+	if (fwrite("FDSDIF01", 1, 8, file) != 8)
+		return -1;
+	if (fwrite(&saved_size, sizeof(u32), 1, file) != 1)
+		return -1;
+	if (fwrite(&count, sizeof(u32), 1, file) != 1)
+		return -1;
+
+	if (orig_buf != NULL) {
+		for (i = 0; i < fds_image_data_size; i++) {
+			if (globals.romBase[i] != orig_buf[i]) {
+				u32 offset = (u32)i;
+				u8 val = globals.romBase[i];
+				if (fwrite(&offset, sizeof(u32), 1, file) != 1 || fwrite(&val, 1, 1, file) != 1)
+					return -1;
+			}
+		}
+	} else {
+		for (i = 0; i < fds_image_data_size; i++) {
+			if (NES_DISK[i] == 0xff) {
+				u32 offset = (u32)i;
+				u8 val = globals.romBase[i];
+				if (fwrite(&offset, sizeof(u32), 1, file) != 1 || fwrite(&val, 1, 1, file) != 1)
+					return -1;
+			}
+		}
+	}
+	fds_last_saved_crc = fds_compute_image_crc();
+	fds_crc_valid = 1;
+	return 1;
 }
 
 static void clear_fds_session(void)
@@ -209,6 +370,7 @@ static void clear_fds_session(void)
 	fds_image_has_header = 0;
 	fds_image_data_size = 0;
 	fds_image_path[0] = '\0';
+	fds_crc_valid = 0;
 }
 
 int save_fds(void)
@@ -719,6 +881,8 @@ int loadrom() {
 	}
 
 	load_game_ini();
+	if (globals.mapperNr == 20)
+		fds_mark_clean_baseline();
 	load_sram();
 	//if (autostate) loadstate(..);
 

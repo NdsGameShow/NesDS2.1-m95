@@ -234,7 +234,10 @@ void load_sram() {
 	romfileext[3] = 0;
 	f = fopen(romfilename, "rb");
 	if (f) {
-		if (fread((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000) {
+		if (globals.mapperNr == 20) {
+			extern int fds_load_diff_from_file(FILE *file);
+			(void)fds_load_diff_from_file(f);
+		} else if (fread((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000) {
 			memcpy(last_saved_sram, (u8 *)CART_SRAM, 0x2000);
 			sram_cache_valid = 1;
 		}
@@ -258,8 +261,13 @@ void save_sram() {
 	int was_paused = (IPC_APU_STATE == FIFO_APU_PAUSE);
 
 	if (!active_interface) return;
-	if (sram_cache_valid && memcmp(last_saved_sram, (u8 *)CART_SRAM, 0x2000) == 0)
+	if (globals.mapperNr == 20) {
+		extern int fds_has_dirty_writes(void);
+		if (!fds_has_dirty_writes())
+			return;
+	} else if (sram_cache_valid && memcmp(last_saved_sram, (u8 *)CART_SRAM, 0x2000) == 0) {
 		return;
+	}
 
 	if (!was_paused) (void)Sound_pause();
 	enter_save_context();
@@ -273,12 +281,20 @@ void save_sram() {
 	romfileext[3] = 0;
 	f = fopen(romfilename, "wb");
 	if (f) {
-		int ok = (fwrite((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000);
+		int ok = 1;
+		if (globals.mapperNr == 20) {
+			extern int fds_save_diff_to_file(FILE *file);
+			if (fds_save_diff_to_file(f) < 0) ok = 0;
+		} else {
+			ok = (fwrite((u8 *)CART_SRAM, 1, 0x2000, f) == 0x2000);
+		}
 		if (fflush(f) != 0) ok = 0;
 		if (fclose(f) != 0) ok = 0;
 		if (ok) {
-			memcpy(last_saved_sram, (u8 *)CART_SRAM, 0x2000);
-			sram_cache_valid = 1;
+			if (globals.mapperNr != 20) {
+				memcpy(last_saved_sram, (u8 *)CART_SRAM, 0x2000);
+				sram_cache_valid = 1;
+			}
 		} else {
 			save_io_error = 1;
 		}

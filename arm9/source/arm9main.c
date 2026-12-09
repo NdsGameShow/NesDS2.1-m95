@@ -215,7 +215,7 @@ int main(int _argc, char **_argv) {
 		}
 			
 		do_shortcuts();
-		if((__emuflags & AUTOSRAM)) {
+		if((__emuflags & AUTOSRAM) && globals.mapperNr != 20) {
 			if(__emuflags & NEEDSRAM) {
 				sramcount = 1;
 				__emuflags&=~NEEDSRAM;
