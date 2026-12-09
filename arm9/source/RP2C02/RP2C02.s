@@ -154,7 +154,7 @@ PaletteTxAll:
 pxall:
 	adr_ r1,paletteMem
 	ldrb r0,[r1,r2]			;@ Load from nes palette
-	and r0,r0,#0x3f			;@ PureSoft用のビット(0xC0)を除去
+	and r0,r0,#0x3f			;@ Strip PureSoft palette flag bits (0xC0)
 	;@ Monochrome test
 	tst r4,#1
 	andne r0,r0,#0x30
@@ -268,7 +268,7 @@ rescale_nr:		@r0=scale, r1=starting Y<<16
 
 	stmfd sp!,{r0-r9,globalptr,lr}
 
-	;@ 1. HDMAバッファをクリアして上下余白の残骸を防ぐ
+	;@ 1. Clear HDMA buffers to prevent leftover artifacts in top/bottom borders
 	ldr r0,=DISPCNT_INIT
 	ldr r1,=DISPCNTBUFF
 	mov r2,#240
@@ -279,9 +279,9 @@ rescale_nr:		@r0=scale, r1=starting Y<<16
 	mov r2,#(240*32)/4
 	bl filler
 
-	ldmfd sp,{r0,r1}		;@ r0=scale, r1=starting Y<<16 を復元
+	ldmfd sp,{r0,r1}		;@ Restore r0=scale, r1=starting Y<<16
 
-	;@ 2. ハードウェアウィンドウ(WIN0V/WIN1V)の上下クリッピング範囲を計算・設定
+	;@ 2. Compute and set vertical clipping range for hardware windows (WIN0V/WIN1V)
 	movs r2,r1,asr#16		;@ top_y = starting_y >> 16
 	movmi r2,#0
 	cmp r2,#192
@@ -509,10 +509,10 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 	bl scanlinestart
 
 	ldr r2,DMAline
-	movs r2, r2, asr#16		;@ 符号付き算術シフトで現在のDS画面Y座標を取得
-	bmi 1f					;@ 画面上端より外ならスキップ
+	movs r2, r2, asr#16		;@ Get current DS screen Y coordinate via signed arithmetic shift
+	bmi 1f					;@ Skip if above top edge of screen
 	cmp r2, #192
-	bcs 1f					;@ 画面下端より外ならスキップ
+	bcs 1f					;@ Skip if below bottom edge of screen
 	ldr r1, =IPC_TOUCH_Y
 	ldrh r1, [r1]
 	cmp r1, r2
@@ -546,7 +546,7 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 	str r2,DMAline
 
 	movs r0, r2, asr# 16
-	movmi r0,# 239			;@ 画面外(マイナス)は未使用の240行目へ逃がす
+	movmi r0,# 239			;@ Redirect off-screen negative lines to unused scanline 239
 	ldr r1, = 0x3334
 	add r2, r2, r1
 	movs r1, r2, asr# 16
@@ -1100,7 +1100,7 @@ palRead:
 	and r0,r0,#0x1f
 	adr_ r1,paletteMem
 	ldrb r0,[r1,r0]
-	and r0,r0,#0x3f			;@ PureSoft用のビット(0xC0)を除去
+	and r0,r0,#0x3f			;@ Strip PureSoft palette flag bits (0xC0)
 	ldrb_ r1,ppuBusLatch
 	and r1,r1,#0xC0
 	orr r0,r0,r1
@@ -1127,7 +1127,7 @@ VRAM_chr:	;@ 0000-1fff
 	bic r1, addy, #0xFC00
 	strb r0,[r2,r1]
 
-	;@ CHR-RAM 書き換え時は agb_bg_map 全スロットを無効化して再デコードさせる
+	;@ Invalidate all agb_bg_map slots on CHR-RAM write to force re-decoding
 	ldr r2,=agb_bg_map
 	mvn r1,#0
 	mov addy,#SLOTS*2
@@ -1231,7 +1231,7 @@ VRAM_pal:	;@ ($3F00-$3F1F)
 	tst r2,#0x03
 	biceq r2,r2,#0x10		;@ $10,$14,$18,$1C mirror to $00,$04,$08,$0C
 	adr_ r1,paletteMem
-	orr r3,r0,#0xC0			;@ PureSoft用パレットオフセット(+192)
+	orr r3,r0,#0xC0			;@ Palette offset (+192) for PureSoft mode
 	strb r3,[r1,r2]!		;@ Store in nes palette
 	streqb r3,[r1,#0x10]
 

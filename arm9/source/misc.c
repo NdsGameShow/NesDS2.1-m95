@@ -409,7 +409,7 @@ void read_savestate(int num) {
 		return;
 
 	saved_bright = REG_MASTER_BRIGHT;
-	REG_MASTER_BRIGHT = (2 << 14) | 16;	// ロード中の半端なフレーム描画を一時的に黒遮光
+	REG_MASTER_BRIGHT = (2 << 14) | 16;	// Temporarily blank screen during state load to hide partial frame rendering
 
 	(void)Sound_pause();
 	enter_save_context();
@@ -445,7 +445,7 @@ void read_savestate(int num) {
 				DC_FlushRange(IPC_EXSOUND, IPC_EXSOUND_SIZE);
 			}
 			recorder_reset();
-			EMU_Run();			// 新しいステートの1フレームを実行してパレット・タイル・OAMを同期
+			EMU_Run();			// Run one frame of the loaded state to sync palette, tiles, and OAM
 			swiWaitForVBlank();
 		} else {
 			fclose(f);

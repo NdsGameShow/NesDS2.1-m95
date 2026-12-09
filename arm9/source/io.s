@@ -243,16 +243,16 @@ zapper_R:				;@ 4016/4017
 	tst r2, #KEY_TOUCH
 	orrne r0, r0, #0x10		;@ Trigger bit (0x10 when pulled)
 
-	;@ 1. 現在の走査線(scanline)が銃口位置(lightY)付近を通過中かチェック
+	;@ 1. Check if current scanline is near the Zapper muzzle Y position (lightY)
 	ldr_ r1, lightY
 	cmp r1, #240
-	bcs zapper_dark			;@ lightYが画面外なら光未検出
+	bcs zapper_dark			;@ Light not detected if lightY is off-screen
 	ldr_ r2, scanline
 	sub r2, r2, r1			;@ r2 = scanline - lightY
-	cmp r2, #16				;@ 銃口ラインから16スキャンライン以内のみ光センサ反応
+	cmp r2, #16				;@ Light sensor triggers only within 16 scanlines of the muzzle Y
 	bcs zapper_dark
 
-	;@ 2. タッチ座標のピクセル輝度をチェック
+	;@ 2. Check pixel brightness at the touch coordinates
 	ldr r2, =renderData
 	ldr r1, =IPC_TOUCH_X
 	ldrh r1, [r1]
@@ -265,13 +265,13 @@ zapper_R:				;@ 4016/4017
 	ldrb r2, [r2]
 
 	adr r1, bright
-	and r2, r2, #0x3f		;@ 0〜63に安全マスク
+	and r2, r2, #0x3f		;@ Mask safely to 0..63
 	ldrb r2, [r1, r2]
 	ands r2, r2, r2
-	bxne lr				;@ 光検出時は bit3=0 のまま返す
+	bxne lr				;@ Return with bit3=0 when light is detected
 
 zapper_dark:
-	orr r0, r0, #8			;@ 光未検出時は bit3=1 (0x08) をセット
+	orr r0, r0, #8			;@ Set bit3=1 (0x08) when light is not detected
 	bx lr
 @------
 bright:
