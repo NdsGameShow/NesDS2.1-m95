@@ -645,7 +645,7 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 	cmp r0, #232
 	bcs no_sync
 
-	adr r2, scaleTable
+	ldr r2, =scaleTable
 	ldrb r0, [r2, r0]
 	cmp r0, #0
 	beq no_sync

@@ -98,15 +98,16 @@ write0:
 	mov r0,#0
 	strb_ r0,counter
 	strb_ r0,counter+1
+	ldr_ r1,counter
+	tst r1,#0x80000000
+	beq 1f
 	ldr r2,=map19_no_irq_boost
 	ldrb r2,[r2]
 	tst r2,r2
-	bne 1f
-	ldr_ r1,counter
-	tst r1,#0x80000000
-	ldrne r2,=0x00D80000		@ 3スキャンライン分(114*3)先行補正
-	addne r1,r1,r2
-	strne_ r1,counter
+	ldreq r2,=0x00D80000		@ Pre-advance by 3 scanlines (114*3) for Megami Tensei II etc.
+	ldrne r2,=0x00480000		@ Pre-advance by ~0.63 scanlines for Rolling Thunder status bar split
+	adds r1,r1,r2
+	strcc_ r1,counter		@ Skip boost only if counter would immediately overflow
 1:
 	mov r0,#0
 	b rp2A03SetIRQPin
@@ -168,7 +169,7 @@ map19_8:
 	bcc 0f
 	ldr_ r1, vmemMask
 	cmp r1, #0x38000
-	bhi 0f				;@ 256KB CHR-ROM タイトル(女神転生II等)は 0xE0-0xFF も CHR-ROM として扱う
+	bhi 0f				;@ Titles with >=256KB CHR-ROM (e.g., Megami Tensei II) map 0xE0-0xFF as CHR-ROM
 	ldrb_ r1, reg0
 	ands r1, r1, r1
 	beq 1f
@@ -184,7 +185,7 @@ map19_A:
 	bcc 0f
 	ldr_ r1, vmemMask
 	cmp r1, #0x38000
-	bhi 0f				;@ 256KB CHR-ROM タイトル(女神転生II等)は 0xE0-0xFF も CHR-ROM として扱う
+	bhi 0f				;@ Titles with >=256KB CHR-ROM (e.g., Megami Tensei II) map 0xE0-0xFF as CHR-ROM
 	ldrb_ r1, reg1
 	ands r1, r1, r1
 	beq 1f
@@ -196,7 +197,7 @@ map19_A:
 1:
 	and r1,addy,#0x7800
 	mov r1, r1, lsr#11		;@ slot 0..7
-	and r0, r0, #0x1F		;@ 32KB CHR-RAM (exchr_ram) の 1KB ページ 0..31
+	and r0, r0, #0x1F		;@ 1KB page index (0..31) within 32KB exchr_ram
 
 	orr r2, r0, #0x8000
 	adr_ r3, nesChrMap
@@ -244,7 +245,7 @@ map19_nt_apply:
 	ldr r2, =vram_map+8*4
 	str r3, [r2, r4, lsl#2]
 
-	;@ 4スロットの割り当て状態から最適な NDS bg0Cnt ミラーリングモードを選択
+	;@ Select optimal NDS bg0Cnt mirroring mode from the 4 nametable slots
 	adrl_ r2, nt_src
 	ldr r5, [r2, #0]		;@ slot 0 ($2000)
 	ldr r6, [r2, #4]		;@ slot 1 ($2400)
@@ -259,7 +260,7 @@ map19_nt_apply:
 	cmpeq r6, r8
 	beq map19_mode_v
 
-	;@ 4画面独立 (512x512)
+	;@ 4-screen independent mirroring (512x512)
 	ldr r0, =0x1800+0xc000
 	str_ r0, bg0Cnt
 	ldr r2, =agb_nt_map
@@ -277,7 +278,7 @@ map19_check_1scr_or_h:
 	cmp r5, r7
 	beq map19_mode_1scr
 
-	;@ 水平ミラー (256x512: slot 0/1 = top, slot 2/3 = bottom)
+	;@ Horizontal mirroring (256x512: slot 0/1 = top, slot 2/3 = bottom)
 	ldr r0, =0x1800+0x8000
 	str_ r0, bg0Cnt
 	ldr r2, =agb_nt_map
@@ -290,7 +291,7 @@ map19_check_1scr_or_h:
 	b map19_nt_copy
 
 map19_mode_v:
-	;@ 垂直ミラー (512x256: slot 0/2 = left, slot 1/3 = right)
+	;@ Vertical mirroring (512x256: slot 0/2 = left, slot 1/3 = right)
 	ldr r0, =0x1800+0x4000
 	str_ r0, bg0Cnt
 	ldr r2, =agb_nt_map
@@ -303,7 +304,7 @@ map19_mode_v:
 	b map19_nt_copy
 
 map19_mode_1scr:
-	;@ 1画面ミラー (256x256)
+	;@ Single-screen mirroring (256x256)
 	ldr r0, =0x1800+0x0000
 	str_ r0, bg0Cnt
 	ldr r2, =agb_nt_map
@@ -314,7 +315,7 @@ map19_mode_1scr:
 	str r1, [r2, #12]
 
 map19_nt_copy:
-	;@ 変更されたスロットに対応する NDS_BG へ 1KB を即時反映
+	;@ Immediately sync 1KB nametable data to the corresponding NDS_BG slot
 	ldr r2, =agb_nt_map
 	ldr r5, [r2, r4, lsl#2]
 	mov r6, #0
@@ -386,6 +387,7 @@ hook:				;@ Counter is 15bit, enable is top bit.
 	bx lr
 
 hook_irq:
+	bic r0,r0,#0x80000000		@ Clear IRQ enable bit on overflow per Namco 163/129 hardware spec
 	str_ r0,counter
 	mov r0,#1
 	b rp2A03SetIRQPin
