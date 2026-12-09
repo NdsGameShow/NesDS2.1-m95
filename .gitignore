@@ -52,3 +52,6 @@ Temporary Items
 *.dsi
 arm7/build/*
 arm9/build/*
+
+# Local-only Japanese docs and release notes
+/noPush/
