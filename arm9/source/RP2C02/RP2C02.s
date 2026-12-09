@@ -589,9 +589,6 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 		strh r2,[r12, #2] ;@ Nothing happens
 		strh r2,[lr]
 		strh r2,[lr, #2]
-		sub addy,lr,#256*16
-		strh r2,[addy]
-		strh r2,[addy,#2]
 
 	@- - -
 
@@ -600,8 +597,6 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 		strh r2,[lr,#8]
 		strh r2,[r12,#12]
 		strh r2,[lr,#12]
-		strh r2,[addy,#8]
-		strh r2,[addy,#12]
 
 	ldr_ r2,scrollY
 	sub r3,r2,r0
@@ -610,8 +605,6 @@ ppusync:		;@ Called on NES scanline 0..239 (r0=line)
 		sub r3,r2,r1
 		strh r3,[lr,#10]
 		strh r3,[r12,#14]
-		strh r3,[addy,#10]
-		strh r3,[addy,#14]
 
 	add r2,r2,#1
 	tst r2,#0xff
