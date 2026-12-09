@@ -28,7 +28,7 @@ void do_romebd()
 #endif
 
 #ifndef NESDS_VERSION
-#define NESDS_VERSION "2.1-m95o"
+#define NESDS_VERSION "2.1-m95"
 #endif
 
 void showversion()
