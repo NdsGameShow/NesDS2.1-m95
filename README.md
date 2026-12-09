@@ -61,7 +61,6 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Cleaner Menu Rendering**: Reordered `Menu > File` breadcrumb and save-slot status drawing so header items and slot statuses render together without intermediate flicker.
 * **Clean Save State Load Transition**: Blanks screen brightness (`REG_MASTER_BRIGHT`) and synchronizes one emulation frame during `Load State` so palette and tilemap changes never flash as a mosaic artifact.
 * **Complete Save State Restoration (`M95_SS02`)**: Included `nesChrMap`, `paletteMem`, and dynamic nametable mirroring sync in `loadstate`, eliminating background tile and mirroring corruption when loading states across different stages (e.g., *Dragon Buster*).
-* **Fixed Horizontal Black Line Artifact in `α-lerp` Scaled Mode**: Initialized primary `BGCNTBUFF` entries (`BG0CNT` / `BG0HOFS` / `BG0VOFS`) on skipped vertical downscale lines in `RP2C02.s`, eliminating the horizontal 1-line black artifact in *Dragon Quest III* and *Digital Devil Story: Megami Tensei II*.
 
 ---
 
