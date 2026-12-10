@@ -693,6 +693,7 @@ void listrom(int line, int rom, int highlight) {
 * function:		load a rom to memory, for NES emulation.
 * description:	called by selectrom and bootext
 *****************************/
+extern int auto_load_cheat;
 static void reload_base_config(void);
 
 int loadrom() {
@@ -881,6 +882,13 @@ int loadrom() {
 	}
 
 	load_game_ini();
+	{
+		extern int cheat_file_exists(void);
+		extern void load_cheat(void);
+		if (auto_load_cheat && cheat_file_exists()) {
+			load_cheat();
+		}
+	}
 	if (globals.mapperNr == 20)
 		fds_mark_clean_baseline();
 	load_sram();
@@ -1228,6 +1236,7 @@ static void reset_emulation_config(void)
 	use_saves_dir = false;
 	apu_vol_pct = 100;
 	exsound_vol_pct = 100;
+	auto_load_cheat = 0;
 	sync_sound_volumes();
 	__af_state = 0;
 	__af_start = ((autofire_fps >> 1) << 8) + (autofire_fps >> 1) + (autofire_fps & 1);
@@ -1353,6 +1362,7 @@ static void reload_base_config(void)
 		use_saves_dir = get_ini_long("UseSavesDir", 0, 0, 1) != 0;
 		apu_vol_pct = (int)get_ini_long("APU_Vol", 100, 0, 100);
 		exsound_vol_pct = (int)get_ini_long("ExSound_Vol", 100, 0, 100);
+		auto_load_cheat = (int)get_ini_long("AutoLoadCheat", 0, 0, 1);
 		sync_sound_volumes();
 
 		for (i = 0 ; i < MAX_SC; i++) {
@@ -1495,6 +1505,7 @@ int load_gz(const char *fname)
 
 int apu_vol_pct = 100;
 int exsound_vol_pct = 100;
+int auto_load_cheat = 0;
 
 void sync_sound_volumes(void)
 {
@@ -1556,6 +1567,7 @@ void load_game_ini(void)
 	autofire_fps = get_ini_long("AutoFire", autofire_fps, 2, 30);
 	apu_vol_pct = (int)get_ini_long("APU_Vol", apu_vol_pct, 0, 100);
 	exsound_vol_pct = (int)get_ini_long("ExSound_Vol", exsound_vol_pct, 0, 100);
+	auto_load_cheat = (int)get_ini_long("AutoLoadCheat", auto_load_cheat, 0, 1);
 	sync_sound_volumes();
 
 	for (i = 0; i < MAX_SC; i++) {

@@ -1025,7 +1025,19 @@ void menu_list_action(void)
 	cheatlist();
 }
 
+extern int auto_load_cheat;
 int cheat_load_enabled = 0;
+
+static void menu_cheat_refresh_autoload_btn(void)
+{
+	int color = (cheat_load_enabled && auto_load_cheat) ? 0 : 0x2000;
+	draw_button(menu_button[4].name,
+	            menu_button[4].x,
+	            menu_button[4].y,
+	            menu_button[4].w,
+	            menu_button[4].h,
+	            color);
+}
 
 void menu_cheat_refresh_load_btn(void)
 {
@@ -1036,11 +1048,21 @@ void menu_cheat_refresh_load_btn(void)
 	            menu_button[3].w,
 	            menu_button[3].h,
 	            color);
+	menu_cheat_refresh_autoload_btn();
 }
 
 void menu_cheat_start(void)
 {
 	cheat_load_enabled = cheat_file_exists();
+}
+
+void menu_cht_autoload_toggle(void)
+{
+	menu_stat = 3;
+	if (!cheat_load_enabled)
+		return;
+	auto_load_cheat = auto_load_cheat ? 0 : 1;
+	menu_cheat_refresh_autoload_btn();
 }
 
 void menu_cht_action(void)
@@ -1299,6 +1321,7 @@ static void save_ini_internal(int is_rom_ini)
 	ini_putl("nesDSrev2", "UseSavesDir", use_saves_dir, ininame);
 	ini_putl("nesDSrev2", "APU_Vol", apu_vol_pct, ininame);
 	ini_putl("nesDSrev2", "ExSound_Vol", exsound_vol_pct, ininame);
+	ini_putl("nesDSrev2", "AutoLoadCheat", auto_load_cheat ? 1 : 0, ininame);
 
 	// short-cuts
 	for (i = 0; i < MAX_SC; i++) {

@@ -10,6 +10,8 @@
 #include "NesMachine.h"
 
 extern int file_load_enabled;
+extern int cheat_load_enabled;
+extern void menu_cht_autoload_toggle(void);
 extern void menu_file_refresh_load_btn(void);
 
 struct menu_item menu_file_items[] = {
@@ -257,10 +259,16 @@ struct menu_item menu_cheat_items[] = {
 		.x = 16, .y = 12, .w = 14, .h = 3,
 		.func = menu_cht_action,
 	},
+	{
+		.name = "\rAuto Load",
+		.type = 1,
+		.x = 16, .y = 17, .w = 14, .h = 3,
+		.func = menu_cht_autoload_toggle,
+	},
 };
 struct menu_unit menu_cheat = {
 	.top = "Cheat",
-	.subcnt = 4,
+	.subcnt = 5,
 	.item = menu_cheat_items,
 	.start = menu_cheat_start,
 };
@@ -687,7 +695,7 @@ void check_button_group(int group)
 	}
 
 	for(i = 0; i < *bcnt; i++) {
-		if (type == 1 && last_menu == &menu_cheat && i == 3 && !cheat_load_enabled) {
+		if (type == 1 && last_menu == &menu_cheat && (i == 3 || i == 4) && !cheat_load_enabled) {
 			bt++;
 			continue;
 		}
