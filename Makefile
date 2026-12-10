@@ -16,7 +16,7 @@ GAME_ICON := icon.bmp
 NITRO_FILES :=
 
 # These set the information text in the nds file
-export NESDS_VERSION	:=	2.1-m95o
+export NESDS_VERSION	:=	2.1-m95p
 GAME_TITLE		:=	nesDS
 GAME_SUBTITLE1		:=	Version $(NESDS_VERSION)
 GAME_SUBTITLE2		:=	Enjoy yourself!
