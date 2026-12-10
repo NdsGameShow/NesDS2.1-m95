@@ -884,6 +884,10 @@ int loadrom() {
 	if (globals.mapperNr == 20)
 		fds_mark_clean_baseline();
 	load_sram();
+	{
+		extern void refresh_savestate_slot_cache(void);
+		refresh_savestate_slot_cache();
+	}
 	//if (autostate) loadstate(..);
 
 	return -1;	//(-1 on success)

@@ -9,6 +9,9 @@
 #include "menu.h"
 #include "NesMachine.h"
 
+extern int file_load_enabled;
+extern void menu_file_refresh_load_btn(void);
+
 struct menu_item menu_file_items[] = {
 	{
 		.name = "\rLoad ROM",
@@ -688,6 +691,10 @@ void check_button_group(int group)
 			bt++;
 			continue;
 		}
+		if (type == 1 && last_menu == &menu_file && i == 3 && !file_load_enabled) {
+			bt++;
+			continue;
+		}
 		if (type == 1 && last_menu == &menu_setting && i == 4 && romfilename[0] == '\0') {
 			bt++;
 			continue;
@@ -787,6 +794,9 @@ void do_menu()
 			show_button_group(1);
 			if (last_menu == &menu_cheat) {
 				menu_cheat_refresh_load_btn();
+			}
+			if (last_menu == &menu_file) {
+				menu_file_refresh_load_btn();
 			}
 
 			menu_draw = 1;

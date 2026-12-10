@@ -1,3 +1,4 @@
+#include <time.h>
 #include <nds.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -305,46 +306,108 @@ void save_sram() {
 	if (!was_paused) (void)Sound_resume();
 }
 
-#define SAVESTATE_MAGIC "M95_SS03"
+#define SAVESTATE_MAGIC "M95_SS04"
 #define SAVESTATE_MAGIC_LEN 8
+#define SAVESTATE_TS_LEN 16
 
-int check_savestate_status(int num) {
+static char savestate_slot_labels[10][SAVESTATE_TS_LEN];
+static u8 savestate_slot_valid[10];
+static int savestate_cache_valid = 0;
+
+static void format_savestate_timestamp(char out[SAVESTATE_TS_LEN]) {
+	time_t now = time(NULL);
+	struct tm *tm_info = localtime(&now);
+	if (tm_info) {
+		snprintf(out, SAVESTATE_TS_LEN, "%04d%02d%02d-%02d%02d%02d",
+		         tm_info->tm_year + 1900,
+		         tm_info->tm_mon + 1,
+		         tm_info->tm_mday,
+		         tm_info->tm_hour,
+		         tm_info->tm_min,
+		         tm_info->tm_sec);
+	} else {
+		memcpy(out, "00000000-000000", SAVESTATE_TS_LEN);
+	}
+}
+
+static int is_valid_timestamp_str(const char ts[SAVESTATE_TS_LEN]) {
+	int idx;
+	if (ts[SAVESTATE_TS_LEN - 1] != '\0' || ts[8] != '-')
+		return 0;
+	for (idx = 0; idx < SAVESTATE_TS_LEN - 1; idx++) {
+		if (idx == 8) continue;
+		if (ts[idx] < '0' || ts[idx] > '9')
+			return 0;
+	}
+	return 1;
+}
+
+void refresh_savestate_slot_cache(void) {
 	extern int Sound_pause(void);
 	extern int Sound_resume(void);
 	FILE *f;
 	char magic[SAVESTATE_MAGIC_LEN];
-	int extra;
-	int status = 0; // 0: empty, 1: in used, 2: invalid
+	char ts[SAVESTATE_TS_LEN];
+	int slot;
+	char *dot;
 
-	if (!active_interface || num > 9 || num < 0)
-		return 0;
+	for (slot = 0; slot < 10; slot++) {
+		memcpy(savestate_slot_labels[slot], "empty          ", SAVESTATE_TS_LEN);
+		savestate_slot_valid[slot] = 0;
+	}
+	savestate_cache_valid = 1;
+
+	if (!active_interface)
+		return;
+
+	dot = strrchr(romfilename, '.');
+	if (!dot)
+		return;
 
 	(void)Sound_pause();
 	enter_save_context();
 
-	romfileext = strrchr(romfilename, '.') + 1;
-	romfileext[0] = 's';
-	romfileext[1] = 's';
-	romfileext[2] = '0' + num;
-	romfileext[3] = 0;
+	romfileext = dot + 1;
+	for (slot = 0; slot < 10; slot++) {
+		romfileext[0] = 's';
+		romfileext[1] = 's';
+		romfileext[2] = '0' + slot;
+		romfileext[3] = 0;
 
-	f = fopen(romfilename, "rb");
-	if (f) {
-		status = 2; // File exists -> default to invalid until magic matches
-		if (fseek(f, SAVESTATESIZE, SEEK_SET) == 0) {
-			if (fread(magic, 1, SAVESTATE_MAGIC_LEN, f) == SAVESTATE_MAGIC_LEN &&
-			    memcmp(magic, SAVESTATE_MAGIC, SAVESTATE_MAGIC_LEN) == 0) {
-				extra = fgetc(f);
-				if (extra == EOF)
-					status = 1; // Valid savestate
+		f = fopen(romfilename, "rb");
+		if (f) {
+			memcpy(savestate_slot_labels[slot], "invalid        ", SAVESTATE_TS_LEN);
+			if (fseek(f, SAVESTATESIZE, SEEK_SET) == 0 &&
+			    fread(magic, 1, SAVESTATE_MAGIC_LEN, f) == SAVESTATE_MAGIC_LEN &&
+			    memcmp(magic, SAVESTATE_MAGIC, SAVESTATE_MAGIC_LEN) == 0 &&
+			    fread(ts, 1, SAVESTATE_TS_LEN, f) == SAVESTATE_TS_LEN &&
+			    is_valid_timestamp_str(ts) &&
+			    fgetc(f) == EOF) {
+				memcpy(savestate_slot_labels[slot], ts, SAVESTATE_TS_LEN);
+				savestate_slot_valid[slot] = 1;
 			}
+			fclose(f);
 		}
-		fclose(f);
 	}
 
 	leave_save_context();
 	(void)Sound_resume();
-	return status;
+}
+
+const char *get_savestate_slot_label(int num) {
+	if (num < 0 || num > 9)
+		return "empty          ";
+	if (!savestate_cache_valid)
+		refresh_savestate_slot_cache();
+	return savestate_slot_labels[num];
+}
+
+int is_savestate_slot_valid(int num) {
+	if (num < 0 || num > 9)
+		return 0;
+	if (!savestate_cache_valid)
+		refresh_savestate_slot_cache();
+	return savestate_slot_valid[num] != 0;
 }
 
 /*****************************
@@ -385,14 +448,22 @@ void write_savestate(int num) {
 	savestate((u32)p);
 	f = fopen(romfilename,"wb");
 	if (f) {
+		char ts[SAVESTATE_TS_LEN];
 		int ok = 1;
+		format_savestate_timestamp(ts);
 		if (fwrite(p, 1, SAVESTATESIZE, f) != SAVESTATESIZE) ok = 0;
 		if (ok && fwrite(SAVESTATE_MAGIC, 1, SAVESTATE_MAGIC_LEN, f) != SAVESTATE_MAGIC_LEN) ok = 0;
+		if (ok && fwrite(ts, 1, SAVESTATE_TS_LEN, f) != SAVESTATE_TS_LEN) ok = 0;
 		if (fflush(f) != 0) ok = 0;
 		if (fclose(f) != 0) ok = 0;
 		if (ok) {
+			memcpy(savestate_slot_labels[num], ts, SAVESTATE_TS_LEN);
+			savestate_slot_valid[num] = 1;
+			savestate_cache_valid = 1;
 			recorder_reset();
 		} else {
+			memcpy(savestate_slot_labels[num], "invalid        ", SAVESTATE_TS_LEN);
+			savestate_slot_valid[num] = 0;
 			save_io_error = 1;
 		}
 	} else {
@@ -438,10 +509,13 @@ void read_savestate(int num) {
 
 	f = fopen(romfilename,"rb");
 	if (f) {
-		i = fread(p, 1, SAVESTATE_MAGIC_LEN ? SAVESTATESIZE : SAVESTATESIZE, f);
+		char ts[SAVESTATE_TS_LEN];
+		i = fread(p, 1, SAVESTATESIZE, f);
 		if (i == SAVESTATESIZE &&
 		    fread(magic, 1, SAVESTATE_MAGIC_LEN, f) == SAVESTATE_MAGIC_LEN &&
 		    memcmp(magic, SAVESTATE_MAGIC, SAVESTATE_MAGIC_LEN) == 0 &&
+		    fread(ts, 1, SAVESTATE_TS_LEN, f) == SAVESTATE_TS_LEN &&
+		    is_valid_timestamp_str(ts) &&
 		    fgetc(f) == EOF) {
 			fclose(f);
 			loadstate((u32)p);

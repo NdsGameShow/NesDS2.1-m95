@@ -56,24 +56,33 @@ void menu_file_loadrom(void)
 }
 
 
-extern int check_savestate_status(int num);
+extern const char *get_savestate_slot_label(int num);
+extern int is_savestate_slot_valid(int num);
 
-static void draw_slot_status(int st)
+int file_load_enabled = 0;
+
+void menu_file_refresh_load_btn(void)
 {
-	const char *label = "empty  ";
-	if (st == 1)
-		label = "in used";
-	else if (st == 2)
-		label = "invalid";
+	int color = file_load_enabled ? 0 : 0x2000;
+	draw_button(menu_button[3].name,
+	            menu_button[3].x,
+	            menu_button[3].y,
+	            menu_button[3].w,
+	            menu_button[3].h,
+	            color);
+}
 
+static void draw_slot_status(const char *label)
+{
 	hex8(64*18 + 4 + 10, slots_num);
 	consoletext(64*18 + 4 + 16, label, 0);
 }
 
 static void refresh_slot_display(void)
 {
-	int st = check_savestate_status(slots_num);
-	draw_slot_status(st);
+	file_load_enabled = is_savestate_slot_valid(slots_num);
+	draw_slot_status(get_savestate_slot_label(slots_num));
+	menu_file_refresh_load_btn();
 }
 
 void menu_file_savestate(void)
@@ -86,6 +95,8 @@ void menu_file_savestate(void)
 void menu_file_loadstate(void)
 {
 	menu_stat = 3;
+	if (!file_load_enabled)
+		return;
 	read_savestate(slots_num);
 }
 
@@ -113,13 +124,12 @@ void menu_file_slot(void)
 
 void menu_file_start(void)
 {
-	int st = check_savestate_status(slots_num);
-
+	file_load_enabled = is_savestate_slot_valid(slots_num);
 	consoletext(64*11 + 4, "Stat:", 0);
 	consoletext(64*11 + 4 + 10, (__emuflags & AUTOSRAM) ? "Auto" : "Manual" , 0);
 
 	consoletext(64*18 + 4, "Slot:", 0);
-	draw_slot_status(st);
+	draw_slot_status(get_savestate_slot_label(slots_num));
 }
 
 
