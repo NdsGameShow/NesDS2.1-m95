@@ -50,6 +50,8 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Custom Cheat Labels (up to 15 chars)**: Assign readable 15-character labels (`[0-9]`, `[a-z]`, space) to cheats via the `V/L` (Value/Label) toggle in the edit screen (`E`). Saved in the extended `ADDR:VAL:TYPE:STATE:LABEL` format while maintaining full backward compatibility with older text and binary `.cht` files.
 * **Dynamic `Load From File` Button State**: Checks for an existing `.cht` file when opening `Menu > Cheat`. If no `.cht` file exists for the current ROM, `Load From File` is grayed out and touch-disabled, and automatically turns white (enabled) as soon as a cheat file is saved via `Save To File`.
 
+* **Cheat File `Auto Load` Toggle (`AutoLoadCheat`)**: Added an `Auto Load` toggle button below `Load From File` in `Menu > Cheat` (white when ON and `.cht` exists; grayed out and disabled when `.cht` is missing or OFF) that automatically loads `.cht` files after per-game `.ini` loading on `Load ROM`. **Note**: After toggling `Auto Load`, save your per-game settings (`Menu > Settings > Save rom.ini`) or global settings (`Menu > Settings > Save ini`) to persist the setting.
+
 ### 7. Display, Transition & Audio Stability
 * **Clean First-Boot Defaults**: Properly initializes `Blend: None` and `Render Type: SP-Perframe` even without an existing `nesDS.ini`.
 * **Smooth ROM Loading Transition**: Blanks screen brightness during `FILE > Load ROM` to eliminate visual artifacts.
@@ -62,7 +64,6 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Clean Save State Load Transition**: Blanks screen brightness (`REG_MASTER_BRIGHT`) and synchronizes one emulation frame during `Load State` so palette and tilemap changes never flash as a mosaic artifact.
 * **Complete Save State Restoration (`M95_SS02`)**: Included `nesChrMap`, `paletteMem`, and dynamic nametable mirroring sync in `loadstate`, eliminating background tile and mirroring corruption when loading states across different stages (e.g., *Dragon Buster*).
 * **Save State 10-Slot Cache & Dynamic `Load State` Disable (`M95_SS04`)**: Caches all 10 save state slots on `Load ROM` and updates the slot timestamp (`YYYYMMDD-HHMMSS`) immediately on `Save State` for stutter-free slot switching, while graying out and disabling touch input on `Load State` when an `empty` or `invalid` slot is selected.
-* **Cheat File `Auto Load` Toggle (`AutoLoadCheat`)**: Added an `Auto Load` toggle button below `Load From File` in `Menu > Cheat` (white when ON and `.cht` exists; grayed out and disabled when `.cht` is missing or OFF) that automatically loads `.cht` files after per-game `.ini` loading on `Load ROM`. **Note**: After toggling `Auto Load`, save your per-game settings (`Menu > Settings > Save rom.ini`) or global settings (`Menu > Settings > Save ini`) to persist the setting.
 
 ---
 
