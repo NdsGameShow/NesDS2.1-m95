@@ -415,9 +415,11 @@ fixromptrs:	@add r2 to some things
 loadstate:
 @void loadstate(u32 *stateptr)	 (stateptr must be word aligned)
 @---------------------------------------------------------------------------------
-	stmfd sp!,{r0,r4-r7,globalptr,lr}
+	stmfd sp!,{r0,r4-r9,globalptr,lr}
 
 	ldr globalptr,=globals
+	ldr_ r8,vmemBase		@ preserve current runtime vmemBase & vmemMask
+	ldr_ r9,vmemMask
 	bl resetCHR
 	ldmfd sp!,{r6}			@r6=where state is at
 
@@ -432,8 +434,29 @@ ls0:	ldr r5,[r6],#4
 	subs r0,r0,#1
 	bne ls1
 
+	str_ r8,vmemBase		@ restore current runtime vmemBase & vmemMask
+	str_ r9,vmemMask
 	ldr_ r2,romBase		@ adjust ptr shit (see savestate above)
 	bl fixromptrs
+	ldr r0,=NES_RAM		@ restore current NES_RAM base pointer for ZeroPage/Stack
+	str_ r0,m6502ZeroPage
+
+	@ Rebuild vram_map[0..7] from saved nesChrMap[] and current vmemBase/exchr_ram
+	adr_ r1,nesChrMap
+	ldr r2,=vram_map
+	ldr_ r3,vmemBase
+	ldr r4,=exchr_ram
+	mov r5,#0
+ls_vram_loop:
+	ldrh r0,[r1],#2
+	tst r0,#0x8000
+	bic r0,r0,#0x8000
+	addeq r0,r3,r0,lsl#10
+	addne r0,r4,r0,lsl#10
+	str r0,[r2,r5,lsl#2]
+	add r5,r5,#1
+	cmp r5,#8
+	bne ls_vram_loop
 @---
 	ldr_ r0,bg0Cnt		@ restore mirroring (nes_nt0 / agb_nt_map) from saved bg0Cnt
 	and r1,r0,#0xc000
@@ -458,27 +481,27 @@ ls_mir_4:
 	bl mirror4_
 ls_mir_done:
 @---
-	ldr r3,=NES_NTRAM	@ write all nametbl + attrib
-	ldr r4,=NDS_BG
-ls4:	mov r5,#0
-ls3:	mov r1,r3
-	mov r2,r4
-	mov addy,r5
+	ldr r6,=NES_NTRAM	@ write all nametbl + attrib (use callee-saved r6-r8 across writeBG)
+	ldr r7,=NDS_BG
+ls4:	mov r8,#0
+ls3:	mov r1,r6
+	mov r2,r7
+	mov addy,r8
 	ldrb r0,[r1,addy]
 	bl writeBG
-	add r5,r5,#1
-	cmp r5,#0x400
+	add r8,r8,#1
+	cmp r8,#0x400
 	bne ls3
-	add r3,r3,#0x400
-	add r4,r4,#0x800
-	tst r4,#0x1800
+	add r6,r6,#0x400
+	add r7,r7,#0x800
+	tst r7,#0x1800
 	bne ls4
 @---
 	bl updateBGCHR
 	ldrb_ r0,ppuCtrl1
 	bl ctrl1_W
 
-	ldmfd sp!,{r4-r7,globalptr,pc}
+	ldmfd sp!,{r4-r9,globalptr,pc}
 @---------------------------------------------------------------------------------
 NES_reset:
 @---------------------------------------------------------------------------------
