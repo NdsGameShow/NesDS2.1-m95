@@ -1325,7 +1325,8 @@ static void build_dir_filepath(char *dst, size_t dst_size, const char *dir, cons
 	memcpy(dst + dir_len, filename, file_len + 1);
 }
 
-static int base_ini_found = 0;
+int base_ini_found = 0;
+int game_ini_found = 0;
 
 static void reload_base_config(void)
 {
@@ -1525,6 +1526,7 @@ void load_game_ini(void)
 	long value;
 	int render, i;
 
+	game_ini_found = 0;
 	if (!active_interface || romfilename[0] == '\0')
 		return;
 
@@ -1540,6 +1542,7 @@ void load_game_ini(void)
 	f = fopen(romfilename, "rb");
 	if (!f) { leave_save_context(); return; }
 	fclose(f);
+	game_ini_found = 1;
 
 	memcpy(saved_ininame, ininame, sizeof(ininame));
 	snprintf(ininame, sizeof(ininame), "%s", romfilename);

@@ -1347,9 +1347,34 @@ static void save_ini_internal(int is_rom_ini)
 	(void)Sound_resume();
 }
 
+extern int base_ini_found;
+extern int game_ini_found;
+
+static void refresh_setting_ini_status(void)
+{
+	if (base_ini_found)
+		consoletext(64 * 22 + 4, "found      ", 0);
+	else
+		consoletext(64 * 22 + 4, "not found  ", 0x1000);
+
+	if (romfilename[0] == '\0') {
+		consoletext(64 * 22 + 36, "           ", 0);
+	} else if (game_ini_found) {
+		consoletext(64 * 22 + 36, "found      ", 0);
+	} else {
+		consoletext(64 * 22 + 36, "not found  ", 0x1000);
+	}
+}
+
 void menu_saveini(void)
 {
 	save_ini_internal(0);
+	if (active_interface && ininame[0] != '\0' && access(ininame, 0) == 0) {
+		base_ini_found = 1;
+		consoletext(64 * 22 + 4, "saved      ", 0);
+	} else {
+		consoletext(64 * 22 + 4, "save failed", 0x1000);
+	}
 }
 
 void menu_setting_start(void)
@@ -1358,6 +1383,7 @@ void menu_setting_start(void)
 		draw_button(menu_button[4].name, menu_button[4].x, menu_button[4].y,
 		            menu_button[4].w, menu_button[4].h, 0x2000);
 	}
+	refresh_setting_ini_status();
 }
 
 void menu_save_rom_ini(void)
@@ -1370,7 +1396,7 @@ void menu_save_rom_ini(void)
 
 	enter_save_context();
 	dot = strrchr(romfilename, '.');
-	if (!dot) { leave_save_context(); return; }
+	if (!dot) { leave_save_context(); consoletext(64 * 22 + 36, "save failed", 0x1000); return; }
 	romfileext = dot + 1;
 	romfileext[0] = 'i';
 	romfileext[1] = 'n';
@@ -1380,9 +1406,14 @@ void menu_save_rom_ini(void)
 	memcpy(saved_ininame, ininame, sizeof(ininame));
 	snprintf(ininame, sizeof(ininame), "%s", romfilename);
 	save_ini_internal(1);
+	if (access(ininame, 0) == 0) {
+		game_ini_found = 1;
+		consoletext(64 * 22 + 36, "saved      ", 0);
+	} else {
+		consoletext(64 * 22 + 36, "save failed", 0x1000);
+	}
 	memcpy(ininame, saved_ininame, sizeof(ininame));
 	leave_save_context();
-	consoletext(64 * 22 + 2, "Saved rom.ini", 0);
 }
 
 static struct button button_sound[] = {

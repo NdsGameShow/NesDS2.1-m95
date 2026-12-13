@@ -65,6 +65,7 @@ A custom fork of **NesDS 2.1** (`DS-Homebrew/NesDS`) adding **iNES Mapper 95 (NA
 * **Complete Save State Restoration (`M95_SS02`)**: Included `nesChrMap`, `paletteMem`, and dynamic nametable mirroring sync in `loadstate`, eliminating background tile and mirroring corruption when loading states across different stages (e.g., *Dragon Buster*).
 * **Save State 10-Slot Cache & Dynamic `Load State` Disable (`M95_SS04`)**: Caches all 10 save state slots on `Load ROM` and updates the slot timestamp (`YYYYMMDD-HHMMSS`) immediately on `Save State` for stutter-free slot switching, while graying out and disabling touch input on `Load State` when an `empty` or `invalid` slot is selected.
 * **Cross-Build & Session Save State Load Fix**: Fixed screen corruption and crashes when loading save states across different builds or boot sessions by preserving runtime `vmemBase`/`vmemMask` and `m6502ZeroPage` (`NES_RAM`), rebuilding `vram_map[0..7]` from `nesChrMap`, and protecting loop registers across `writeBG` in `loadstate`.
+* **INI File Detection & Save Status Display (`Menu > Settings`)**: Displays `found` or `not found` directly below `Save nesDS.ini` and `Save rom.ini` (hidden below `Save rom.ini` when no ROM is loaded), and updates to `saved` or `save failed` immediately after saving.
 
 ---
 
