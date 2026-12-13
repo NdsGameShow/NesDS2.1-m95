@@ -90,3 +90,4 @@ make
 ## Credits & License
 * Based on **NesDS** by **DS-Homebrew** and original authors (huiminghao, Loopy, FluBBa, etc.).
 * Distributed under the original project license.
+* See [AUDIO_LICENSE.md](AUDIO_LICENSE.md) for the code provenance and licensing audit of all expansion audio implementations.
